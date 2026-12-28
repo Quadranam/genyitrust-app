@@ -1,2 +1,2 @@
 # sfmis
-SACCO Financial Management Information System
+SACCO / Investment Club / Tier 4 - MFI Financial Management Information System
