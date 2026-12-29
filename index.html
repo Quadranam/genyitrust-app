@@ -22,7 +22,7 @@
 html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
 background:#F4F3EE;color:#0B1F1C;-webkit-text-size-adjust:100%}
 #wrap{position:fixed;inset:0;display:flex;flex-direction:column}
-#frame{flex:1;border:0;width:100%;height:100%;display:block}
+#frame{flex:1;border:0;width:100%;height:100%;display:block;min-height:0}
 #boot{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
 gap:15px;background:#F4F3EE;z-index:10;transition:opacity .4s;padding:24px;
 padding-top:calc(24px + env(safe-area-inset-top,0px));padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
@@ -62,12 +62,15 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
 #failCopy{border-color:#334155;color:#94A3B8}
 #offline{background:#2A2416;color:#FCD34D}
 }
-/* ---- PWA install banner. Added; nothing above is altered. ---- */
-#pwaBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));
-z-index:60;display:none;align-items:center;gap:12px;max-width:520px;margin:0 auto;
-padding:12px 12px 12px 14px;border-radius:16px;background:#0B3B36;color:#F4F3EE;
-box-shadow:0 14px 36px rgba(6,35,31,.36)}
-#pwaBar.on{display:flex}
+
+/* ================= INSTALL BAR =================
+   A real flex child ABOVE the iframe. It takes layout space, so it can
+   never be hidden behind Safari's toolbar and never covers the portal
+   header. Persistent: dismissing collapses it, never deletes it. */
+#pwaBar{flex:0 0 auto;position:relative;z-index:20;display:none;background:#0B3B36;color:#F4F3EE;
+padding-top:env(safe-area-inset-top,0px);box-shadow:0 4px 18px rgba(6,35,31,.28)}
+#pwaBar.on{display:block}
+#pwaRow{display:flex;align-items:center;gap:11px;padding:10px 12px;max-width:1100px;margin:0 auto}
 #pwaMark{display:grid;grid-template-columns:repeat(2,13px);grid-gap:3px;flex:0 0 auto}
 #pwaMark i{width:13px;height:13px;border-radius:3px;display:block}
 #pwaMark i:nth-child(1){background:#123A5C}
@@ -75,22 +78,56 @@ box-shadow:0 14px 36px rgba(6,35,31,.36)}
 #pwaMark i:nth-child(3){background:#2277CC}
 #pwaMark i:nth-child(4){background:#F5A623}
 #pwaTxt{flex:1;min-width:0}
-#pwaTitle{font:800 13.4px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:-.1px}
-#pwaSub{font-size:11.7px;line-height:1.5;color:rgba(244,243,238,.78);margin-top:2px}
-#pwaSub b{color:#F4F3EE}
-#pwaGo{border:0;border-radius:10px;background:#0F766E;color:#fff;cursor:pointer;white-space:nowrap;
-font:800 12.6px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:10px 15px;min-height:40px}
+#pwaTitle{font:800 13.2px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:-.1px;
+line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#pwaSub{font-size:11.4px;line-height:1.45;color:rgba(244,243,238,.76);margin-top:2px}
+#pwaGo{border:0;border-radius:10px;background:#0F766E;color:#fff;cursor:pointer;white-space:nowrap;flex:0 0 auto;
+font:800 12.4px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:10px 14px;min-height:40px}
+#pwaGo:hover{background:#12897F}
 #pwaGo:active{transform:translateY(1px)}
 #pwaGo:disabled{opacity:.6}
-#pwaX{border:0;background:transparent;color:rgba(244,243,238,.62);cursor:pointer;
-font-size:20px;line-height:1;padding:6px;min-width:34px;min-height:34px;border-radius:9px}
+#pwaGo.gold{background:linear-gradient(120deg,#F5A623,#B45309);color:#2A1704}
+#pwaX{border:0;background:transparent;color:rgba(244,243,238,.6);cursor:pointer;flex:0 0 auto;
+font-size:19px;line-height:1;padding:6px;min-width:34px;min-height:34px;border-radius:9px}
 #pwaX:hover{color:#F4F3EE;background:rgba(244,243,238,.10)}
-@media (prefers-color-scheme:dark){#pwaBar{border:1px solid #334155}}
-@media (max-width:400px){#pwaMark{display:none}}
+#pwaSteps{display:none;padding:0 12px 12px;max-width:1100px;margin:0 auto}
+#pwaSteps.on{display:block}
+#pwaSteps ol{margin:0;padding:11px 14px 11px 32px;border-radius:12px;background:rgba(244,243,238,.09);
+border:1px solid rgba(244,243,238,.16)}
+#pwaSteps li{font-size:12.2px;line-height:1.7;color:rgba(244,243,238,.9);margin-bottom:3px}
+#pwaSteps li:last-child{margin-bottom:0}
+#pwaSteps li b{color:#fff}
+#pwaSteps .sh{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;
+border-radius:5px;background:rgba(244,243,238,.18);font-size:12px;vertical-align:-4px;margin:0 2px}
+#pwaNote{font-size:11.4px;line-height:1.6;color:rgba(244,243,238,.66);margin-top:9px;padding:0 2px}
+#pwaCopy{margin-top:9px;border:1px solid rgba(244,243,238,.28);background:transparent;color:#F4F3EE;
+border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-family:inherit;cursor:pointer}
+#pwaCopy:hover{background:rgba(244,243,238,.10)}
+/* collapsed: still present, still one tap to reopen */
+#pwaBar.mini #pwaRow{padding:7px 12px}
+#pwaBar.mini #pwaMark,#pwaBar.mini #pwaSub,#pwaBar.mini #pwaX{display:none}
+#pwaBar.mini #pwaTitle{font-size:12.2px;color:rgba(244,243,238,.88)}
+#pwaBar.mini #pwaGo{padding:7px 12px;min-height:34px;font-size:11.6px}
+#pwaBar.mini #pwaSteps{display:none}
+@media (max-width:430px){#pwaMark{display:none}#pwaTitle{font-size:12.6px}#pwaSub{font-size:11px}
+#pwaGo{padding:9px 12px;font-size:11.8px}}
+@media (prefers-color-scheme:dark){#pwaBar{border-bottom:1px solid #334155}}
 </style>
 </head>
 <body>
 <div id="wrap">
+<div id="pwaBar" role="region" aria-label="Install this app">
+<div id="pwaRow">
+<div id="pwaMark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<div id="pwaTxt">
+<div id="pwaTitle">Install GenyiTrust</div>
+<div id="pwaSub">Full screen, one tap from your home screen.</div>
+</div>
+<button type="button" id="pwaGo">Install</button>
+<button type="button" id="pwaX" aria-label="Collapse">&times;</button>
+</div>
+<div id="pwaSteps"></div>
+</div>
 <iframe id="frame" title="GenyiTrust member and officer portal" allow="clipboard-read; clipboard-write"></iframe>
 <div id="boot">
 <div id="mark"><i></i><i></i><i></i><i></i></div>
@@ -108,15 +145,6 @@ font-size:20px;line-height:1;padding:6px;min-width:34px;min-height:34px;border-r
 </div>
 </div>
 </div>
-<div id="pwaBar" role="region" aria-label="Install this app">
-<div id="pwaMark"><i></i><i></i><i></i><i></i></div>
-<div id="pwaTxt">
-<div id="pwaTitle">Install GenyiTrust App</div>
-<div id="pwaSub">Opens full screen from your home screen.</div>
-</div>
-<button type="button" id="pwaGo">Install</button>
-<button type="button" id="pwaX" aria-label="Dismiss">&times;</button>
-</div>
 <noscript><p>JavaScript is disabled. Enable it to open the GenyiTrust portal.</p></noscript>
 <script>
 /* GenyiTrust | GitHub Pages wrapper.
@@ -126,7 +154,7 @@ font-size:20px;line-height:1;padding:6px;min-width:34px;min-height:34px;border-r
    The wrapper draws no chrome of its own - the portal owns its header. */
 (function () {
   'use strict';
-  var BASE = 'https://script.google.com/macros/s/AKfycbzwiZQvOVbD1HbPKPRccqLm02xJEMfYYQvdzo4QsIy7FiULz-NXG07qlutJvzPjztGCxw/exec';
+  var BASE = 'https://script.google.com/macros/s/AKfycbwxjGTLrfKqy_nBHWgAV7UlqgsSvEsImHou4kdq9ol_UD7Z8dvKVDpk3nfpU6o8GM2ANw/exec';
   var TIMEOUT_MS = 25000;
   var frame = document.getElementById('frame');
   var boot = document.getElementById('boot');
@@ -242,19 +270,30 @@ font-size:20px;line-height:1;padding:6px;min-width:34px;min-height:34px;border-r
 })();
 </script>
 <script>
-/* GenyiTrust | PWA layer. Install banner + service worker registration.
-   Separate IIFE so nothing above can be affected by a failure here. */
+/* GenyiTrust | PWA install bar.
+   Persistent, top-anchored, layout-space bar. Never auto-hides.
+   Shows in every browser; upgrades to the native prompt when available.
+   Hides only when already running as the installed app. */
 (function () {
   'use strict';
   var bar = document.getElementById('pwaBar');
   if (!bar) return;
+  var row = document.getElementById('pwaRow');
+  var elTitle = document.getElementById('pwaTitle');
+  var elSub = document.getElementById('pwaSub');
+  var elGo = document.getElementById('pwaGo');
+  var elX = document.getElementById('pwaX');
+  var elSteps = document.getElementById('pwaSteps');
 
-  var KEY = 'gt_pwa_dismissed';
-  var COOLDOWN = 14 * 86400000;   /* 14 days after an explicit dismissal */
-  var AUTOHIDE = 25000;           /* never sit over the portal's bottom nav */
-  var deferred = null, hideTimer = null;
+  var K_MINI = 'gt_pwa_mini';
+  var K_INSTALLED = 'gt_pwa_installed';
+  var K_OPENED = 'gt_pwa_steps_seen';
+  var deferred = null, state = 'manual', mini = false;
 
-  function installed() {
+  function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  function standalone() {
     try {
       if (window.matchMedia) {
         if (window.matchMedia('(display-mode: standalone)').matches) return true;
@@ -264,72 +303,191 @@ font-size:20px;line-height:1;padding:6px;min-width:34px;min-height:34px;border-r
     } catch (e) {}
     return navigator.standalone === true;
   }
-  function cooled() {
-    try {
-      var t = Number(localStorage.getItem(KEY) || 0);
-      return !!t && (Date.now() - t) < COOLDOWN;
-    } catch (e) { return false; }
-  }
-  function remember() { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} }
 
-  function hide(sticky) {
-    bar.classList.remove('on');
-    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
-    if (sticky) remember();
-  }
-  function show(mode) {
-    if (installed() || cooled()) return;
-    var title = document.getElementById('pwaTitle');
-    var sub = document.getElementById('pwaSub');
-    var go = document.getElementById('pwaGo');
-    if (mode === 'ios') {
-      title.textContent = 'Add GenyiTrust to your Home Screen';
-      sub.innerHTML = 'Tap <b>Share</b> &#8593; then <b>Add to Home Screen</b>.';
-      go.style.display = 'none';
-    } else {
-      title.textContent = 'Install GenyiTrust App';
-      sub.textContent = 'Opens full screen from your home screen, no browser bar.';
-      go.style.display = '';
+  var ua = navigator.userAgent || '';
+  var isIOS = /iphone|ipad|ipod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /android/i.test(ua);
+  /* In-app browsers and non-Safari iOS browsers cannot install. */
+  var inApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|MicroMessenger|Twitter|LinkedInApp|Snapchat/i.test(ua);
+  var iosOther = /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua);
+  var isSafari = isIOS && !inApp && !iosOther;
+
+  var SHARE = '<span class="sh">&#8593;</span>';
+  var MENU = '<span class="sh">&#8942;</span>';
+
+  function stepsFor(s) {
+    if (s === 'ios') {
+      return '<ol>' +
+        '<li>Tap the <b>Share</b> button ' + SHARE + ' in Safari&rsquo;s toolbar. On iPhone it is at the <b>bottom</b> of the screen.</li>' +
+        '<li>Scroll down the list and tap <b>Add to Home Screen</b>.</li>' +
+        '<li>Tap <b>Add</b> at the top right.</li>' +
+        '<li>Close Safari and open <b>GenyiTrust</b> from your home screen.</li>' +
+        '</ol><p id="pwaNote">It opens full screen with no address bar, and keeps you signed in.</p>';
     }
-    bar.classList.add('on');
-    if (hideTimer) clearTimeout(hideTimer);
-    hideTimer = setTimeout(function () { hide(false); }, AUTOHIDE);
+    if (s === 'inapp') {
+      return '<ol>' +
+        '<li>This page is open inside another app&rsquo;s browser, which cannot install apps.</li>' +
+        '<li>Tap the menu in the corner and choose <b>Open in ' + (isIOS ? 'Safari' : 'Chrome') + '</b>.</li>' +
+        '<li>Or copy the link below and paste it into ' + (isIOS ? 'Safari' : 'Chrome') + ' yourself.</li>' +
+        '<li>Then follow the install steps shown there.</li>' +
+        '</ol><button type="button" id="pwaCopy">Copy this page&rsquo;s link</button>';
+    }
+    if (s === 'android') {
+      return '<ol>' +
+        '<li>Tap the browser menu ' + MENU + ' at the top right of Chrome.</li>' +
+        '<li>Tap <b>Install app</b> &mdash; on some versions it reads <b>Add to Home screen</b>.</li>' +
+        '<li>Confirm by tapping <b>Install</b>.</li>' +
+        '<li>Open <b>GenyiTrust</b> from your home screen.</li>' +
+        '</ol><p id="pwaNote">If the button on this bar reads Install, use that instead &mdash; it does the same thing in one tap.</p>';
+    }
+    return '<ol>' +
+      '<li>Look for an <b>install icon</b> in the address bar, or open the browser menu ' + MENU + '.</li>' +
+      '<li>Choose <b>Install GenyiTrust</b> or <b>Install page as app</b>.</li>' +
+      '<li>Confirm. The app opens in its own window.</li>' +
+      '</ol><p id="pwaNote">On iPhone or iPad, open this page in Safari and use Share ' + SHARE + ' then Add to Home Screen.</p>';
   }
+
+  function paint() {
+    if (standalone()) { bar.classList.remove('on'); return; }
+    bar.classList.add('on');
+    bar.classList.toggle('mini', mini);
+    elGo.classList.remove('gold');
+    elGo.style.display = '';
+    elGo.disabled = false;
+    elX.style.display = '';
+
+    if (state === 'installed') {
+      elTitle.textContent = 'GenyiTrust is installed';
+      elSub.textContent = 'Open it from your home screen for full screen and faster start-up.';
+      elGo.textContent = 'How to open';
+      elSteps.innerHTML = '<ol>' +
+        '<li>Leave this browser tab.</li>' +
+        '<li>Find the <b>GenyiTrust</b> icon on your home screen or app list.</li>' +
+        '<li>Tap it. It opens full screen, with no address bar.</li>' +
+        '</ol><p id="pwaNote">You do not need to install it again.</p>';
+    } else if (state === 'prompt') {
+      elTitle.textContent = 'Install GenyiTrust';
+      elSub.textContent = 'Full screen, one tap from your home screen.';
+      elGo.textContent = 'Install';
+      elGo.classList.add('gold');
+      elSteps.innerHTML = stepsFor(isAndroid ? 'android' : 'desktop');
+    } else if (state === 'ios') {
+      elTitle.textContent = 'Add GenyiTrust to your Home Screen';
+      elSub.textContent = 'Two taps in Safari. No app store, no download.';
+      elGo.textContent = 'Show me how';
+      elSteps.innerHTML = stepsFor('ios');
+    } else if (state === 'inapp') {
+      elTitle.textContent = 'Open in ' + (isIOS ? 'Safari' : 'Chrome') + ' to install';
+      elSub.textContent = 'This browser cannot install apps.';
+      elGo.textContent = 'Show me how';
+      elSteps.innerHTML = stepsFor('inapp');
+    } else {
+      elTitle.textContent = 'Install GenyiTrust';
+      elSub.textContent = isAndroid ? 'Use the browser menu, or wait for the Install button.'
+        : 'Full screen, one tap from your home screen.';
+      elGo.textContent = 'Show me how';
+      elSteps.innerHTML = stepsFor(isAndroid ? 'android' : 'desktop');
+    }
+    wireCopy();
+  }
+
+  function openSteps(on) {
+    elSteps.classList.toggle('on', on);
+    if (on) { mini = false; bar.classList.remove('mini'); set(K_MINI, '0'); }
+    elGo.textContent = on ? 'Hide steps'
+      : state === 'prompt' ? 'Install'
+      : state === 'installed' ? 'How to open' : 'Show me how';
+    if (on) set(K_OPENED, '1');
+  }
+
+  function wireCopy() {
+    var b = document.getElementById('pwaCopy');
+    if (!b) return;
+    b.onclick = function () {
+      var self = this;
+      var link = location.href;
+      try {
+        navigator.clipboard.writeText(link).then(function () { self.textContent = 'Link copied'; },
+          function () { self.textContent = 'Long-press the address bar to copy'; });
+      } catch (e) { self.textContent = 'Long-press the address bar to copy'; }
+    };
+  }
+
+  function decide() {
+    if (standalone()) { state = 'standalone'; paint(); return; }
+    if (get(K_INSTALLED) === '1') state = 'installed';
+    else if (deferred) state = 'prompt';
+    else if (inApp || iosOther) state = 'inapp';
+    else if (isSafari) state = 'ios';
+    else state = 'manual';
+    paint();
+  }
+
+  elGo.addEventListener('click', function () {
+    if (state === 'prompt' && deferred) {
+      var b = this;
+      b.disabled = true;
+      try {
+        deferred.prompt();
+        deferred.userChoice.then(function (c) {
+          b.disabled = false;
+          deferred = null;
+          if (c && c.outcome === 'accepted') { set(K_INSTALLED, '1'); state = 'installed'; }
+          else decide();
+          openSteps(false);
+          paint();
+        }, function () { b.disabled = false; deferred = null; decide(); });
+      } catch (e) { b.disabled = false; deferred = null; decide(); }
+      return;
+    }
+    openSteps(!elSteps.classList.contains('on'));
+  }, false);
+
+  elX.addEventListener('click', function () {
+    mini = true;
+    set(K_MINI, '1');
+    elSteps.classList.remove('on');
+    paint();
+  }, false);
+
+  row.addEventListener('click', function (e) {
+    if (!mini) return;
+    if (e.target === elGo || e.target === elX) return;
+    mini = false; set(K_MINI, '0'); paint();
+  }, false);
 
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferred = e;
-    show('android');
+    if (get(K_INSTALLED) !== '1') { state = 'prompt'; paint(); }
   }, false);
 
   window.addEventListener('appinstalled', function () {
     deferred = null;
-    hide(true);
+    set(K_INSTALLED, '1');
+    state = 'installed';
+    mini = false; set(K_MINI, '0');
+    openSteps(false);
+    paint();
   }, false);
 
-  document.getElementById('pwaGo').addEventListener('click', function () {
-    if (!deferred) { hide(false); return; }
-    var b = this;
-    b.disabled = true;
-    try {
-      deferred.prompt();
-      deferred.userChoice.then(function (choice) {
-        b.disabled = false;
-        deferred = null;
-        hide(!!(choice && choice.outcome === 'accepted'));
-      }, function () { b.disabled = false; hide(false); });
-    } catch (err) { b.disabled = false; hide(false); }
-  }, false);
+  /* Chrome can report the installed PWA directly where supported. */
+  try {
+    if (navigator.getInstalledRelatedApps) {
+      navigator.getInstalledRelatedApps().then(function (apps) {
+        if (apps && apps.length) { set(K_INSTALLED, '1'); if (!standalone()) { state = 'installed'; paint(); } }
+      }).catch(function () {});
+    }
+  } catch (e) {}
 
-  document.getElementById('pwaX').addEventListener('click', function () { hide(true); }, false);
-
-  /* iOS has no beforeinstallprompt. iPadOS 13+ reports as Mac with touch. */
-  var ua = navigator.userAgent || '';
-  var isIOS = /iphone|ipad|ipod/i.test(ua) ||
-    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  if (isIOS && !installed()) setTimeout(function () { show('ios'); }, 2500);
-
-  if (installed()) hide(false);
+  mini = get(K_MINI) === '1';
+  decide();
+  /* Instructions open by default the first time on a platform that has
+     no one-tap install, so nobody is left guessing. */
+  if (!mini && !standalone() && state !== 'prompt' && state !== 'installed' && get(K_OPENED) !== '1') {
+    openSteps(true);
+  }
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', function () {
