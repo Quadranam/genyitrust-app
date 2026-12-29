@@ -22,8 +22,12 @@
 html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
 background:#F4F3EE;color:#0B1F1C;-webkit-text-size-adjust:100%}
 #wrap{position:fixed;inset:0;display:flex;flex-direction:column}
-#frameWrap{flex:1;min-height:0;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-#frame{border:0;width:100%;height:100%;display:block;min-height:100%}
+/* ONE scroll wrapper. The iframe fills it exactly on modern browsers and
+   scrolls internally; on legacy iOS, where an iframe expands to its content
+   height, this wrapper becomes the scroller instead. Either way it works. */
+#frameWrap{flex:1 1 auto;min-height:0;position:relative;overflow:auto;
+-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#frame{border:0;width:100%;height:100%;min-height:100%;display:block}
 #boot{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
 gap:15px;background:#F4F3EE;z-index:10;transition:opacity .4s;padding:24px;
 padding-top:calc(24px + env(safe-area-inset-top,0px));padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
@@ -78,7 +82,8 @@ padding-top:env(safe-area-inset-top,0px);box-shadow:0 4px 18px rgba(6,35,31,.28)
 #pwaMark i:nth-child(2){background:#2E9E5B}
 #pwaMark i:nth-child(3){background:#2277CC}
 #pwaMark i:nth-child(4){background:#F5A623}
-#pwaTxt{flex:1;min-width:0}
+#pwaTxt{flex:1;min-width:0;cursor:pointer;border-radius:8px;padding:2px 4px;margin:-2px -4px}
+#pwaTxt:focus-visible{outline:2px solid #F5A623;outline-offset:2px}
 #pwaTitle{font:800 13.2px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:-.1px;
 line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #pwaSub{font-size:11.4px;line-height:1.45;color:rgba(244,243,238,.76);margin-top:2px}
@@ -91,7 +96,9 @@ font:800 12.4px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;pa
 #pwaX{border:0;background:transparent;color:rgba(244,243,238,.6);cursor:pointer;flex:0 0 auto;
 font-size:19px;line-height:1;padding:6px;min-width:34px;min-height:34px;border-radius:9px}
 #pwaX:hover{color:#F4F3EE;background:rgba(244,243,238,.10)}
-#pwaSteps{display:none;padding:0 12px 12px;max-width:1100px;margin:0 auto}
+/* Steps can never eat the whole screen on a small or landscape phone. */
+#pwaSteps{display:none;padding:0 12px 12px;max-width:1100px;margin:0 auto;
+max-height:38vh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #pwaSteps.on{display:block}
 #pwaSteps ol{margin:0;padding:11px 14px 11px 32px;border-radius:12px;background:rgba(244,243,238,.09);
 border:1px solid rgba(244,243,238,.16)}
@@ -112,6 +119,7 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
 #pwaBar.mini #pwaSteps{display:none}
 @media (max-width:430px){#pwaMark{display:none}#pwaTitle{font-size:12.6px}#pwaSub{font-size:11px}
 #pwaGo{padding:9px 12px;font-size:11.8px}}
+@media (max-height:560px){#pwaSteps{max-height:30vh}}
 @media (prefers-color-scheme:dark){#pwaBar{border-bottom:1px solid #334155}}
 </style>
 </head>
@@ -120,7 +128,7 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
 <div id="pwaBar" role="region" aria-label="Install this app">
 <div id="pwaRow">
 <div id="pwaMark" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-<div id="pwaTxt">
+<div id="pwaTxt" role="button" tabindex="0" aria-expanded="false" aria-controls="pwaSteps">
 <div id="pwaTitle">Install GenyiTrust</div>
 <div id="pwaSub">Full screen, one tap from your home screen.</div>
 </div>
@@ -129,7 +137,7 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
 </div>
 <div id="pwaSteps"></div>
 </div>
-<div id="frameWrap"><div id="frameWrap"><iframe id="frame" title="GenyiTrust member and officer portal" allow="clipboard-read; clipboard-write"></iframe></div></div>
+<div id="frameWrap"><iframe id="frame" title="GenyiTrust member and officer portal" allow="clipboard-read; clipboard-write"></iframe></div>
 <div id="boot">
 <div id="mark"><i></i><i></i><i></i><i></i></div>
 <p id="bootName">GenyiTrust</p>
@@ -155,7 +163,7 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
    The wrapper draws no chrome of its own - the portal owns its header. */
 (function () {
   'use strict';
-  var BASE = 'https://script.google.com/macros/s/AKfycbwxjGTLrfKqy_nBHWgAV7UlqgsSvEsImHou4kdq9ol_UD7Z8dvKVDpk3nfpU6o8GM2ANw/exec';
+  var BASE = 'https://script.google.com/macros/s/AKfycby9ioD-O3KRN0EFhTmyKFoctT5DRiEYGMeT-yW3sk6SuOk3ZU7WjmeuRDeLt28m4lcZJQ/exec';
   var TIMEOUT_MS = 25000;
   var frame = document.getElementById('frame');
   var boot = document.getElementById('boot');
@@ -280,6 +288,7 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
   var bar = document.getElementById('pwaBar');
   if (!bar) return;
   var row = document.getElementById('pwaRow');
+  var elTxt = document.getElementById('pwaTxt');
   var elTitle = document.getElementById('pwaTitle');
   var elSub = document.getElementById('pwaSub');
   var elGo = document.getElementById('pwaGo');
@@ -349,6 +358,16 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
       '</ol><p id="pwaNote">On iPhone or iPad, open this page in Safari and use Share ' + SHARE + ' then Add to Home Screen.</p>';
   }
 
+  function stepsOpen() { return elSteps.classList.contains('on'); }
+
+  function label() {
+    /* With a native prompt available the button always installs; the
+       title area is what opens and closes the written steps. */
+    if (state === 'prompt') return 'Install';
+    if (stepsOpen()) return 'Hide steps';
+    return state === 'installed' ? 'How to open' : 'Show me how';
+  }
+
   function paint() {
     if (standalone()) { bar.classList.remove('on'); return; }
     bar.classList.add('on');
@@ -361,7 +380,6 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
     if (state === 'installed') {
       elTitle.textContent = 'GenyiTrust is installed';
       elSub.textContent = 'Open it from your home screen for full screen and faster start-up.';
-      elGo.textContent = 'How to open';
       elSteps.innerHTML = '<ol>' +
         '<li>Leave this browser tab.</li>' +
         '<li>Find the <b>GenyiTrust</b> icon on your home screen or app list.</li>' +
@@ -370,36 +388,34 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
     } else if (state === 'prompt') {
       elTitle.textContent = 'Install GenyiTrust';
       elSub.textContent = 'Full screen, one tap from your home screen.';
-      elGo.textContent = 'Install';
       elGo.classList.add('gold');
       elSteps.innerHTML = stepsFor(isAndroid ? 'android' : 'desktop');
     } else if (state === 'ios') {
       elTitle.textContent = 'Add GenyiTrust to your Home Screen';
       elSub.textContent = 'Two taps in Safari. No app store, no download.';
-      elGo.textContent = 'Show me how';
       elSteps.innerHTML = stepsFor('ios');
     } else if (state === 'inapp') {
       elTitle.textContent = 'Open in ' + (isIOS ? 'Safari' : 'Chrome') + ' to install';
       elSub.textContent = 'This browser cannot install apps.';
-      elGo.textContent = 'Show me how';
       elSteps.innerHTML = stepsFor('inapp');
     } else {
       elTitle.textContent = 'Install GenyiTrust';
       elSub.textContent = isAndroid ? 'Use the browser menu, or wait for the Install button.'
         : 'Full screen, one tap from your home screen.';
-      elGo.textContent = 'Show me how';
       elSteps.innerHTML = stepsFor(isAndroid ? 'android' : 'desktop');
     }
+    elGo.textContent = label();
+    elTxt.setAttribute('aria-expanded', stepsOpen() && !mini ? 'true' : 'false');
     wireCopy();
   }
 
   function openSteps(on) {
+    if (on) { mini = false; set(K_MINI, '0'); set(K_OPENED, '1'); }
     elSteps.classList.toggle('on', on);
-    if (on) { mini = false; bar.classList.remove('mini'); set(K_MINI, '0'); }
-    elGo.textContent = on ? 'Hide steps'
-      : state === 'prompt' ? 'Install'
-      : state === 'installed' ? 'How to open' : 'Show me how';
-    if (on) set(K_OPENED, '1');
+    bar.classList.toggle('mini', mini);
+    elGo.textContent = label();
+    elTxt.setAttribute('aria-expanded', on && !mini ? 'true' : 'false');
+    if (on) { try { elSteps.scrollTop = 0; } catch (e) {} }
   }
 
   function wireCopy() {
@@ -435,14 +451,23 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
           b.disabled = false;
           deferred = null;
           if (c && c.outcome === 'accepted') { set(K_INSTALLED, '1'); state = 'installed'; }
-          else decide();
           openSteps(false);
-          paint();
+          decide();
         }, function () { b.disabled = false; deferred = null; decide(); });
       } catch (e) { b.disabled = false; deferred = null; decide(); }
       return;
     }
-    openSteps(!elSteps.classList.contains('on'));
+    openSteps(!stepsOpen() || mini);
+  }, false);
+
+  elTxt.addEventListener('click', function (e) {
+    e.stopPropagation();
+    openSteps(!stepsOpen() || mini);
+  }, false);
+  elTxt.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    openSteps(!stepsOpen() || mini);
   }, false);
 
   elX.addEventListener('click', function () {
@@ -455,6 +480,7 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
   row.addEventListener('click', function (e) {
     if (!mini) return;
     if (e.target === elGo || e.target === elX) return;
+    if (elTxt.contains(e.target)) return;
     mini = false; set(K_MINI, '0'); paint();
   }, false);
 
