@@ -5,7 +5,7 @@ Cross-origin traffic (script.google.com, *.googleusercontent.com) is
 NEVER intercepted, never cached - member and officer data is always live.
 Bump VERSION whenever the shell changes.
 ===================================================================== */
-var VERSION = 'genyitrust-shell-v1';
+var VERSION = 'genyitrust-shell-v2';
 var SHELL = [
   './',
   './index.html',
@@ -13,7 +13,8 @@ var SHELL = [
   './icon-192.png',
   './icon-512.png',
   './maskable-192.png',
-  './maskable-512.png'
+  './maskable-512.png',
+  './apple-touch-icon.png'
 ];
 var SCOPE = new URL('./', self.location.href).href;
 
