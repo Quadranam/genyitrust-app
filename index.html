@@ -5,13 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0B3B36">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="GenyiTrust">
+<meta name="theme-color" content="#0F172A" media="(prefers-color-scheme: dark)">
 <title>GenyiTrust Portal</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='6' y='6' width='40' height='40' rx='9' fill='%231E3A5F'/%3E%3Crect x='54' y='6' width='40' height='40' rx='9' fill='%234E9F5B'/%3E%3Crect x='6' y='54' width='40' height='40' rx='9' fill='%232563A8'/%3E%3Crect x='54' y='54' width='40' height='40' rx='9' fill='%23E8A33D'/%3E%3C/svg%3E">
 <link rel="manifest" href="./manifest.json">
+<meta name="application-name" content="GenyiTrust">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="GenyiTrust">
 <link rel="apple-touch-icon" href="./icon-192.png">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Crect x='6' y='6' width='40' height='40' rx='9' fill='%231E3A5F'/%3E%3Crect x='54' y='6' width='40' height='40' rx='9' fill='%234E9F5B'/%3E%3Crect x='6' y='54' width='40' height='40' rx='9' fill='%232563A8'/%3E%3Crect x='54' y='54' width='40' height='40' rx='9' fill='%23E8A33D'/%3E%3C/svg%3E">
+<meta name="msapplication-TileColor" content="#0B3B36">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
@@ -47,17 +51,6 @@ font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;
 #offline{display:none;margin-top:12px;padding:9px 14px;border-radius:999px;background:#FEF3C7;
 color:#78350F;font:800 11.5px inherit;letter-spacing:.06em;text-transform:uppercase}
 #offline.on{display:inline-block}
-#pwaBar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));
-max-width:440px;margin:0 auto;background:#0B3B36;color:#fff;border-radius:14px;padding:12px 14px;
-display:none;align-items:center;justify-content:space-between;gap:12px;z-index:20;
-box-shadow:0 10px 28px rgba(11,59,54,.35);border:1px solid rgba(255,255,255,.12)}
-#pwaBar.on{display:flex}
-#pwaText{font-size:13px;line-height:1.4}
-#pwaText strong{display:block;font-size:13.5px;font-weight:800}
-#pwaText span{color:#A7F3D0;font-size:12px}
-.pwaBtns{display:flex;align-items:center;gap:6px;flex-shrink:0}
-#pwaInstall{border:0;background:#0F766E;color:#fff;padding:9px 14px;border-radius:9px;font:700 13px inherit;cursor:pointer}
-#pwaClose{border:0;background:transparent;color:#94A3B8;font-size:18px;line-height:1;padding:6px 8px;cursor:pointer}
 noscript p{padding:26px;font-size:14px;color:#B91C1C;text-align:center;line-height:1.6}
 @media (prefers-reduced-motion:reduce){#mark i{animation:none;opacity:1;transform:none}}
 @media (prefers-color-scheme:dark){
@@ -68,6 +61,31 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
 #failCopy{border-color:#334155;color:#94A3B8}
 #offline{background:#2A2416;color:#FCD34D}
 }
+/* ---- PWA install banner. Added; nothing above is altered. ---- */
+#pwaBar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));
+z-index:60;display:none;align-items:center;gap:12px;max-width:520px;margin:0 auto;
+padding:12px 12px 12px 14px;border-radius:16px;background:#0B3B36;color:#F4F3EE;
+box-shadow:0 14px 36px rgba(6,35,31,.36)}
+#pwaBar.on{display:flex}
+#pwaMark{display:grid;grid-template-columns:repeat(2,13px);grid-gap:3px;flex:0 0 auto}
+#pwaMark i{width:13px;height:13px;border-radius:3px;display:block}
+#pwaMark i:nth-child(1){background:#1E3A5F}
+#pwaMark i:nth-child(2){background:#4E9F5B}
+#pwaMark i:nth-child(3){background:#2563A8}
+#pwaMark i:nth-child(4){background:#E8A33D}
+#pwaTxt{flex:1;min-width:0}
+#pwaTitle{font:800 13.4px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:-.1px}
+#pwaSub{font-size:11.7px;line-height:1.5;color:rgba(244,243,238,.78);margin-top:2px}
+#pwaSub b{color:#F4F3EE}
+#pwaGo{border:0;border-radius:10px;background:#0F766E;color:#fff;cursor:pointer;white-space:nowrap;
+font:800 12.6px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:10px 15px;min-height:40px}
+#pwaGo:active{transform:translateY(1px)}
+#pwaGo:disabled{opacity:.6}
+#pwaX{border:0;background:transparent;color:rgba(244,243,238,.62);cursor:pointer;
+font-size:20px;line-height:1;padding:6px;min-width:34px;min-height:34px;border-radius:9px}
+#pwaX:hover{color:#F4F3EE;background:rgba(244,243,238,.10)}
+@media (prefers-color-scheme:dark){#pwaBar{border:1px solid #334155}}
+@media (max-width:400px){#pwaMark{display:none}}
 </style>
 </head>
 <body>
@@ -76,7 +94,7 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
 <div id="boot">
 <div id="mark"><i></i><i></i><i></i><i></i></div>
 <p id="bootName">GenyiTrust</p>
-<p id="bootMsg">Opening the secure portal…</p>
+<p id="bootMsg">Opening the secure portal&#8230;</p>
 <span id="offline">No internet connection</span>
 <div id="fail">
 <p id="failMsg"></p>
@@ -89,20 +107,22 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
 </div>
 </div>
 </div>
-
-<div id="pwaBar" role="region" aria-label="Install app">
-  <div id="pwaText">
-    <strong>Install GenyiTrust App</strong>
-    <span id="pwaSub">Add to your phone home screen for fast access</span>
-  </div>
-  <div class="pwaBtns">
-    <button type="button" id="pwaInstall">Install</button>
-    <button type="button" id="pwaClose" aria-label="Dismiss">&times;</button>
-  </div>
+<div id="pwaBar" role="region" aria-label="Install this app">
+<div id="pwaMark"><i></i><i></i><i></i><i></i></div>
+<div id="pwaTxt">
+<div id="pwaTitle">Install GenyiTrust App</div>
+<div id="pwaSub">Opens full screen from your home screen.</div>
 </div>
-
+<button type="button" id="pwaGo">Install</button>
+<button type="button" id="pwaX" aria-label="Dismiss">&times;</button>
+</div>
 <noscript><p>JavaScript is disabled. Enable it to open the GenyiTrust portal.</p></noscript>
 <script>
+/* GenyiTrust | GitHub Pages wrapper.
+   BASE must equal the deployment you publish New versions to, shown in
+   GenyiTrust Tools > Governance & Roles > Build & deployment info.
+   Edit that ONE deployment in place; never create a second.
+   The wrapper draws no chrome of its own - the portal owns its header. */
 (function () {
   'use strict';
   var BASE = 'https://script.google.com/macros/s/AKfycbzwiZQvOVbD1HbPKPRccqLm02xJEMfYYQvdzo4QsIy7FiULz-NXG07qlutJvzPjztGCxw/exec';
@@ -143,6 +163,9 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
     netState();
   }
 
+  /* The sender is the Apps Script sandbox frame INSIDE our iframe, not
+     the GitHub host: it must be a descendant of this window AND a
+     Google script origin. */
   function msgOk(e) {
     if (!e.source) return false;
     try { if (e.source.top !== window) return false; } catch (err) { return false; }
@@ -152,6 +175,7 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
     return h === 'script.google.com' || h.slice(-21) === '.googleusercontent.com';
   }
 
+  /* One listener: learn the inner origin, and honour portal commands. */
   window.addEventListener('message', function (e) {
     if (!msgOk(e)) return;
     if (!innerOrigin) innerOrigin = String(e.origin);
@@ -161,6 +185,8 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
     if (d.sfmisCmd === 'ready' && !loaded) reveal();
   }, false);
 
+  /* The supplier console has no visible door. Its shortcut must reach
+     the inner document even when focus sits on this wrapper. */
   document.addEventListener('keydown', function (e) {
     var k = String(e.key || '').toLowerCase();
     if (!((e.altKey && e.shiftKey && k === 'v') || (e.ctrlKey && e.shiftKey && k === 'd'))) return;
@@ -186,6 +212,7 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
     return;
   }
 
+  /* A cross-origin load event proves navigation, not that the app booted. */
   frame.addEventListener('load', reveal, false);
   frame.addEventListener('error', function () {
     stop('The portal could not be reached.',
@@ -201,71 +228,113 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
 
   try { frame.src = full(); }
   catch (err) {
-stop('The portal address could not be set.', String(err && err.message ? err.message : err));
-return;
-}
-timer = setTimeout(function () {
-if (loaded) return;
-stop('The portal is taking longer than usual to open.',
-'A slow connection or a cold start can take up to half a minute. Wait a moment, then reload. ' +
-'If it never opens, the deployment URL may not match Build & deployment info.');
-}, TIMEOUT_MS);
-})();
-(function () {
-if ('serviceWorker' in navigator) {
-window.addEventListener('load', function () {
-navigator.serviceWorker.register('./sw.js').catch(function () {});
-});
-}
-var deferredPrompt = null;
-var bar = document.getElementById('pwaBar');
-var btnInstall = document.getElementById('pwaInstall');
-var btnClose = document.getElementById('pwaClose');
-var subText = document.getElementById('pwaSub');
-var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-if (isStandalone) return;
-btnClose.addEventListener('click', function () {
-bar.classList.remove('on');
-try { sessionStorage.setItem('genyiPwaDismissed', '1'); } catch (e) {}
-});
-window.addEventListener('beforeinstallprompt', function (e) {
-e.preventDefault();
-deferredPrompt = e;
-try { if (sessionStorage.getItem('genyiPwaDismissed') === '1') return; } catch (err) {}
-bar.classList.add('on');
-});
-btnInstall.addEventListener('click', function () {
-if (!deferredPrompt) return;
-deferredPrompt.prompt();
-deferredPrompt.userChoice.then(function () {
-deferredPrompt = null;
-bar.classList.remove('on');
-});
-});
-window.addEventListener('appinstalled', function () {
-bar.classList.remove('on');
-deferredPrompt = null;
-});
-var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-if (isIos && !isStandalone) {
-try { if (sessionStorage.getItem('genyiPwaDismissed') === '1') return; } catch (err) {}
-subText.textContent = 'Tap Share (\u2191) then "Add to Home Screen"';
-btnInstall.style.display = 'none';
-bar.classList.add('on');
-}
-})();
-window.addEventListener('appinstalled', function () {
-  bar.classList.remove('on');
-  deferredPrompt = null;
-});
+    stop('The portal address could not be set.', String(err && err.message ? err.message : err));
+    return;
+  }
 
-var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
-if (isIos && !isStandalone) {
-  try { if (sessionStorage.getItem('genyiPwaDismissed') === '1') return; } catch (err) {}
-  subText.textContent = 'Tap Share (\u2191) then "Add to Home Screen"';
-  btnInstall.style.display = 'none';
-  bar.classList.add('on');
-}
+  timer = setTimeout(function () {
+    if (loaded) return;
+    stop('The portal is taking longer than usual to open.',
+         'A slow connection or a cold start can take up to half a minute. Wait a moment, then reload. ' +
+         'If it never opens, the deployment URL may not match Build & deployment info.');
+  }, TIMEOUT_MS);
+})();
+</script>
+<script>
+/* GenyiTrust | PWA layer. Install banner + service worker registration.
+   Separate IIFE so nothing above can be affected by a failure here. */
+(function () {
+  'use strict';
+  var bar = document.getElementById('pwaBar');
+  if (!bar) return;
+
+  var KEY = 'gt_pwa_dismissed';
+  var COOLDOWN = 14 * 86400000;   /* 14 days after an explicit dismissal */
+  var AUTOHIDE = 25000;           /* never sit over the portal's bottom nav */
+  var deferred = null, hideTimer = null;
+
+  function installed() {
+    try {
+      if (window.matchMedia) {
+        if (window.matchMedia('(display-mode: standalone)').matches) return true;
+        if (window.matchMedia('(display-mode: fullscreen)').matches) return true;
+        if (window.matchMedia('(display-mode: minimal-ui)').matches) return true;
+      }
+    } catch (e) {}
+    return navigator.standalone === true;
+  }
+  function cooled() {
+    try {
+      var t = Number(localStorage.getItem(KEY) || 0);
+      return !!t && (Date.now() - t) < COOLDOWN;
+    } catch (e) { return false; }
+  }
+  function remember() { try { localStorage.setItem(KEY, String(Date.now())); } catch (e) {} }
+
+  function hide(sticky) {
+    bar.classList.remove('on');
+    if (hideTimer) { clearTimeout(hideTimer); hideTimer = null; }
+    if (sticky) remember();
+  }
+  function show(mode) {
+    if (installed() || cooled()) return;
+    var title = document.getElementById('pwaTitle');
+    var sub = document.getElementById('pwaSub');
+    var go = document.getElementById('pwaGo');
+    if (mode === 'ios') {
+      title.textContent = 'Add GenyiTrust to your Home Screen';
+      sub.innerHTML = 'Tap <b>Share</b> &#8593; then <b>Add to Home Screen</b>.';
+      go.style.display = 'none';
+    } else {
+      title.textContent = 'Install GenyiTrust App';
+      sub.textContent = 'Opens full screen from your home screen, no browser bar.';
+      go.style.display = '';
+    }
+    bar.classList.add('on');
+    if (hideTimer) clearTimeout(hideTimer);
+    hideTimer = setTimeout(function () { hide(false); }, AUTOHIDE);
+  }
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    show('android');
+  }, false);
+
+  window.addEventListener('appinstalled', function () {
+    deferred = null;
+    hide(true);
+  }, false);
+
+  document.getElementById('pwaGo').addEventListener('click', function () {
+    if (!deferred) { hide(false); return; }
+    var b = this;
+    b.disabled = true;
+    try {
+      deferred.prompt();
+      deferred.userChoice.then(function (choice) {
+        b.disabled = false;
+        deferred = null;
+        hide(!!(choice && choice.outcome === 'accepted'));
+      }, function () { b.disabled = false; hide(false); });
+    } catch (err) { b.disabled = false; hide(false); }
+  }, false);
+
+  document.getElementById('pwaX').addEventListener('click', function () { hide(true); }, false);
+
+  /* iOS has no beforeinstallprompt. iPadOS 13+ reports as Mac with touch. */
+  var ua = navigator.userAgent || '';
+  var isIOS = /iphone|ipad|ipod/i.test(ua) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (isIOS && !installed()) setTimeout(function () { show('ios'); }, 2500);
+
+  if (installed()) hide(false);
+
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+    }, false);
+  }
 })();
 </script>
 </body>
