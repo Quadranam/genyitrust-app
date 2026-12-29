@@ -5,8 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#0B3B36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GenyiTrust">
 <title>GenyiTrust Portal</title>
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='6' y='6' width='40' height='40' rx='9' fill='%231E3A5F'/%3E%3Crect x='54' y='6' width='40' height='40' rx='9' fill='%234E9F5B'/%3E%3Crect x='6' y='54' width='40' height='40' rx='9' fill='%232563A8'/%3E%3Crect x='54' y='54' width='40' height='40' rx='9' fill='%23E8A33D'/%3E%3C/svg%3E">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://w3.org' viewBox='0 0 100 100'%3E%3Crect x='6' y='6' width='40' height='40' rx='9' fill='%231E3A5F'/%3E%3Crect x='54' y='6' width='40' height='40' rx='9' fill='%234E9F5B'/%3E%3Crect x='6' y='54' width='40' height='40' rx='9' fill='%232563A8'/%3E%3Crect x='54' y='54' width='40' height='40' rx='9' fill='%23E8A33D'/%3E%3C/svg%3E">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
@@ -42,6 +47,17 @@ font-family:inherit;text-decoration:none;display:inline-flex;align-items:center;
 #offline{display:none;margin-top:12px;padding:9px 14px;border-radius:999px;background:#FEF3C7;
 color:#78350F;font:800 11.5px inherit;letter-spacing:.06em;text-transform:uppercase}
 #offline.on{display:inline-block}
+#pwaBar{position:fixed;left:12px;right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));
+max-width:440px;margin:0 auto;background:#0B3B36;color:#fff;border-radius:14px;padding:12px 14px;
+display:none;align-items:center;justify-content:space-between;gap:12px;z-index:20;
+box-shadow:0 10px 28px rgba(11,59,54,.35);border:1px solid rgba(255,255,255,.12)}
+#pwaBar.on{display:flex}
+#pwaText{font-size:13px;line-height:1.4}
+#pwaText strong{display:block;font-size:13.5px;font-weight:800}
+#pwaText span{color:#A7F3D0;font-size:12px}
+.pwaBtns{display:flex;align-items:center;gap:6px;flex-shrink:0}
+#pwaInstall{border:0;background:#0F766E;color:#fff;padding:9px 14px;border-radius:9px;font:700 13px inherit;cursor:pointer}
+#pwaClose{border:0;background:transparent;color:#94A3B8;font-size:18px;line-height:1;padding:6px 8px;cursor:pointer}
 noscript p{padding:26px;font-size:14px;color:#B91C1C;text-align:center;line-height:1.6}
 @media (prefers-reduced-motion:reduce){#mark i{animation:none;opacity:1;transform:none}}
 @media (prefers-color-scheme:dark){
@@ -60,7 +76,7 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
 <div id="boot">
 <div id="mark"><i></i><i></i><i></i><i></i></div>
 <p id="bootName">GenyiTrust</p>
-<p id="bootMsg">Opening the secure portal&#8230;</p>
+<p id="bootMsg">Opening the secure portal…</p>
 <span id="offline">No internet connection</span>
 <div id="fail">
 <p id="failMsg"></p>
@@ -73,16 +89,23 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
 </div>
 </div>
 </div>
+
+<div id="pwaBar" role="region" aria-label="Install app">
+  <div id="pwaText">
+    <strong>Install GenyiTrust App</strong>
+    <span id="pwaSub">Add to your phone home screen for fast access</span>
+  </div>
+  <div class="pwaBtns">
+    <button type="button" id="pwaInstall">Install</button>
+    <button type="button" id="pwaClose" aria-label="Dismiss">&times;</button>
+  </div>
+</div>
+
 <noscript><p>JavaScript is disabled. Enable it to open the GenyiTrust portal.</p></noscript>
 <script>
-/* GenyiTrust | GitHub Pages wrapper.
-   BASE must equal the deployment you publish New versions to, shown in
-   GenyiTrust Tools > Governance & Roles > Build & deployment info.
-   Edit that ONE deployment in place; never create a second.
-   The wrapper draws no chrome of its own - the portal owns its header. */
 (function () {
   'use strict';
-  var BASE = 'https://script.google.com/macros/s/AKfycbzwiZQvOVbD1HbPKPRccqLm02xJEMfYYQvdzo4QsIy7FiULz-NXG07qlutJvzPjztGCxw/exec';
+  var BASE = 'https://google.com';
   var TIMEOUT_MS = 25000;
   var frame = document.getElementById('frame');
   var boot = document.getElementById('boot');
@@ -120,9 +143,6 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
     netState();
   }
 
-  /* The sender is the Apps Script sandbox frame INSIDE our iframe, not
-     the GitHub host: it must be a descendant of this window AND a
-     Google script origin. */
   function msgOk(e) {
     if (!e.source) return false;
     try { if (e.source.top !== window) return false; } catch (err) { return false; }
@@ -132,7 +152,6 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
     return h === 'script.google.com' || h.slice(-21) === '.googleusercontent.com';
   }
 
-  /* One listener: learn the inner origin, and honour portal commands. */
   window.addEventListener('message', function (e) {
     if (!msgOk(e)) return;
     if (!innerOrigin) innerOrigin = String(e.origin);
@@ -142,8 +161,6 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
     if (d.sfmisCmd === 'ready' && !loaded) reveal();
   }, false);
 
-  /* The supplier console has no visible door. Its shortcut must reach
-     the inner document even when focus sits on this wrapper. */
   document.addEventListener('keydown', function (e) {
     var k = String(e.key || '').toLowerCase();
     if (!((e.altKey && e.shiftKey && k === 'v') || (e.ctrlKey && e.shiftKey && k === 'd'))) return;
@@ -169,7 +186,6 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
     return;
   }
 
-  /* A cross-origin load event proves navigation, not that the app booted. */
   frame.addEventListener('load', reveal, false);
   frame.addEventListener('error', function () {
     stop('The portal could not be reached.',
@@ -185,16 +201,71 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
 
   try { frame.src = full(); }
   catch (err) {
-    stop('The portal address could not be set.', String(err && err.message ? err.message : err));
-    return;
-  }
+stop('The portal address could not be set.', String(err && err.message ? err.message : err));
+return;
+}
+timer = setTimeout(function () {
+if (loaded) return;
+stop('The portal is taking longer than usual to open.',
+'A slow connection or a cold start can take up to half a minute. Wait a moment, then reload. ' +
+'If it never opens, the deployment URL may not match Build & deployment info.');
+}, TIMEOUT_MS);
+})();
+(function () {
+if ('serviceWorker' in navigator) {
+window.addEventListener('load', function () {
+navigator.serviceWorker.register('./sw.js').catch(function () {});
+});
+}
+var deferredPrompt = null;
+var bar = document.getElementById('pwaBar');
+var btnInstall = document.getElementById('pwaInstall');
+var btnClose = document.getElementById('pwaClose');
+var subText = document.getElementById('pwaSub');
+var isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+if (isStandalone) return;
+btnClose.addEventListener('click', function () {
+bar.classList.remove('on');
+try { sessionStorage.setItem('genyiPwaDismissed', '1'); } catch (e) {}
+});
+window.addEventListener('beforeinstallprompt', function (e) {
+e.preventDefault();
+deferredPrompt = e;
+try { if (sessionStorage.getItem('genyiPwaDismissed') === '1') return; } catch (err) {}
+bar.classList.add('on');
+});
+btnInstall.addEventListener('click', function () {
+if (!deferredPrompt) return;
+deferredPrompt.prompt();
+deferredPrompt.userChoice.then(function () {
+deferredPrompt = null;
+bar.classList.remove('on');
+});
+});
+window.addEventListener('appinstalled', function () {
+bar.classList.remove('on');
+deferredPrompt = null;
+});
+var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+if (isIos && !isStandalone) {
+try { if (sessionStorage.getItem('genyiPwaDismissed') === '1') return; } catch (err) {}
+subText.textContent = 'Tap Share (\u2191) then "Add to Home Screen"';
+btnInstall.style.display = 'none';
+bar.classList.add('on');
+}
+})();
+window.addEventListener('appinstalled', function () {
+  bar.classList.remove('on');
+  deferredPrompt = null;
+});
 
-  timer = setTimeout(function () {
-    if (loaded) return;
-    stop('The portal is taking longer than usual to open.',
-         'A slow connection or a cold start can take up to half a minute. Wait a moment, then reload. ' +
-         'If it never opens, the deployment URL may not match Build & deployment info.');
-  }, TIMEOUT_MS);
+var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+if (isIos && !isStandalone) {
+  try { if (sessionStorage.getItem('genyiPwaDismissed') === '1') return; } catch (err) {}
+  subText.textContent = 'Tap Share (\u2191) then "Add to Home Screen"';
+  btnInstall.style.display = 'none';
+  bar.classList.add('on');
+}
 })();
 </script>
 </body>
