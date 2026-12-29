@@ -22,9 +22,10 @@
 html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
 background:#F4F3EE;color:#0B1F1C;-webkit-text-size-adjust:100%}
 #wrap{position:fixed;inset:0;display:flex;flex-direction:column}
-/* ONE scroll wrapper. The iframe fills it exactly on modern browsers and
-   scrolls internally; on legacy iOS, where an iframe expands to its content
-   height, this wrapper becomes the scroller instead. Either way it works. */
+/* ONE scroll wrapper. Default: iframe fills it and scrolls internally
+   (desktop, signed-in app). On pre-login pages the portal reports its
+   content height and the iframe grows to it, so THIS div scrolls - which
+   is the only arrangement iOS touch honours for a nested iframe. */
 #frameWrap{flex:1 1 auto;min-height:0;position:relative;overflow:auto;
 -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #frame{border:0;width:100%;height:100%;min-height:100%;display:block}
@@ -67,11 +68,6 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
 #failCopy{border-color:#334155;color:#94A3B8}
 #offline{background:#2A2416;color:#FCD34D}
 }
-
-/* ================= INSTALL BAR =================
-   A real flex child ABOVE the iframe. It takes layout space, so it can
-   never be hidden behind Safari's toolbar and never covers the portal
-   header. Persistent: dismissing collapses it, never deletes it. */
 #pwaBar{flex:0 0 auto;position:relative;z-index:20;display:none;background:#0B3B36;color:#F4F3EE;
 padding-top:env(safe-area-inset-top,0px);box-shadow:0 4px 18px rgba(6,35,31,.28)}
 #pwaBar.on{display:block}
@@ -96,7 +92,6 @@ font:800 12.4px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;pa
 #pwaX{border:0;background:transparent;color:rgba(244,243,238,.6);cursor:pointer;flex:0 0 auto;
 font-size:19px;line-height:1;padding:6px;min-width:34px;min-height:34px;border-radius:9px}
 #pwaX:hover{color:#F4F3EE;background:rgba(244,243,238,.10)}
-/* Steps can never eat the whole screen on a small or landscape phone. */
 #pwaSteps{display:none;padding:0 12px 12px;max-width:1100px;margin:0 auto;
 max-height:38vh;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #pwaSteps.on{display:block}
@@ -108,10 +103,9 @@ border:1px solid rgba(244,243,238,.16)}
 #pwaSteps .sh{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;
 border-radius:5px;background:rgba(244,243,238,.18);font-size:12px;vertical-align:-4px;margin:0 2px}
 #pwaNote{font-size:11.4px;line-height:1.6;color:rgba(244,243,238,.66);margin-top:9px;padding:0 2px}
-#pwaCopy{margin-top:9px;border:1px solid rgba(244,243,238,.28);background:transparent;color:#F4F3EE;
+#pwaCopy,#pwaReinstall{margin-top:9px;border:1px solid rgba(244,243,238,.28);background:transparent;color:#F4F3EE;
 border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-family:inherit;cursor:pointer}
-#pwaCopy:hover{background:rgba(244,243,238,.10)}
-/* collapsed: still present, still one tap to reopen */
+#pwaCopy:hover,#pwaReinstall:hover{background:rgba(244,243,238,.10)}
 #pwaBar.mini #pwaRow{padding:7px 12px}
 #pwaBar.mini #pwaMark,#pwaBar.mini #pwaSub,#pwaBar.mini #pwaX{display:none}
 #pwaBar.mini #pwaTitle{font-size:12.2px;color:rgba(244,243,238,.88)}
@@ -156,20 +150,29 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
 </div>
 <noscript><p>JavaScript is disabled. Enable it to open the GenyiTrust portal.</p></noscript>
 <script>
-/* GenyiTrust | GitHub Pages wrapper.
-   BASE must equal the deployment you publish New versions to, shown in
-   GenyiTrust Tools > Governance & Roles > Build & deployment info.
-   Edit that ONE deployment in place; never create a second.
-   The wrapper draws no chrome of its own - the portal owns its header. */
+/* GenyiTrust | GitHub Pages wrapper. */
 (function () {
   'use strict';
-  var BASE = 'https://script.google.com/macros/s/AKfycby9ioD-O3KRN0EFhTmyKFoctT5DRiEYGMeT-yW3sk6SuOk3ZU7WjmeuRDeLt28m4lcZJQ/exec';
+  var BASE = 'https://script.google.com/macros/s/AKfycbwxjGTLrfKqy_nBHWgAV7UlqgsSvEsImHou4kdq9ol_UD7Z8dvKVDpk3nfpU6o8GM2ANw/exec';
   var TIMEOUT_MS = 25000;
   var frame = document.getElementById('frame');
+  var frameWrap = document.getElementById('frameWrap');
   var boot = document.getElementById('boot');
-  var loaded = false, innerOrigin = '', timer = null;
+  var loaded = false, innerOrigin = '', timer = null, lastH = 0;
 
   function full() { return BASE + (window.location.search || '') + (window.location.hash || ''); }
+
+  /* Height relay: portal reports its content height for pre-login pages.
+     >0 grows the iframe so THIS wrapper scrolls (iOS-safe). 0 restores
+     viewport height so the signed-in app scrolls internally. */
+  function applyHeight(h) {
+    lastH = h;
+    if (h > 0) frame.style.height = Math.max(h, frameWrap.clientHeight) + 'px';
+    else { frame.style.height = '100%'; try { frameWrap.scrollTop = 0; } catch (e) {} }
+  }
+  window.addEventListener('resize', function () {
+    if (lastH > 0) frame.style.height = Math.max(lastH, frameWrap.clientHeight) + 'px';
+  }, false);
 
   document.getElementById('failReload').addEventListener('click', function () { location.reload(); }, false);
   document.getElementById('failCopy').addEventListener('click', function () {
@@ -201,9 +204,6 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
     netState();
   }
 
-  /* The sender is the Apps Script sandbox frame INSIDE our iframe, not
-     the GitHub host: it must be a descendant of this window AND a
-     Google script origin. */
   function msgOk(e) {
     if (!e.source) return false;
     try { if (e.source.top !== window) return false; } catch (err) { return false; }
@@ -213,18 +213,16 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
     return h === 'script.google.com' || h.slice(-21) === '.googleusercontent.com';
   }
 
-  /* One listener: learn the inner origin, and honour portal commands. */
   window.addEventListener('message', function (e) {
     if (!msgOk(e)) return;
     if (!innerOrigin) innerOrigin = String(e.origin);
     var d = e.data;
     if (!d || typeof d !== 'object') return;
+    if (typeof d.sfmisHeight === 'number') applyHeight(d.sfmisHeight);
     if (d.sfmisCmd === 'reload') location.reload();
     if (d.sfmisCmd === 'ready' && !loaded) reveal();
   }, false);
 
-  /* The supplier console has no visible door. Its shortcut must reach
-     the inner document even when focus sits on this wrapper. */
   document.addEventListener('keydown', function (e) {
     var k = String(e.key || '').toLowerCase();
     if (!((e.altKey && e.shiftKey && k === 'v') || (e.ctrlKey && e.shiftKey && k === 'd'))) return;
@@ -250,7 +248,6 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
     return;
   }
 
-  /* A cross-origin load event proves navigation, not that the app booted. */
   frame.addEventListener('load', reveal, false);
   frame.addEventListener('error', function () {
     stop('The portal could not be reached.',
@@ -279,10 +276,7 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
 })();
 </script>
 <script>
-/* GenyiTrust | PWA install bar.
-   Persistent, top-anchored, layout-space bar. Never auto-hides.
-   Shows in every browser; upgrades to the native prompt when available.
-   Hides only when already running as the installed app. */
+/* GenyiTrust | PWA install bar. Persistent, top-anchored. Reinstall-aware. */
 (function () {
   'use strict';
   var bar = document.getElementById('pwaBar');
@@ -302,6 +296,7 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
 
   function get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
   function set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function del(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
   function standalone() {
     try {
@@ -318,7 +313,6 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
   var isIOS = /iphone|ipad|ipod/i.test(ua) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   var isAndroid = /android/i.test(ua);
-  /* In-app browsers and non-Safari iOS browsers cannot install. */
   var inApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|MicroMessenger|Twitter|LinkedInApp|Snapchat/i.test(ua);
   var iosOther = /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua);
   var isSafari = isIOS && !inApp && !iosOther;
@@ -359,10 +353,7 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
   }
 
   function stepsOpen() { return elSteps.classList.contains('on'); }
-
   function label() {
-    /* With a native prompt available the button always installs; the
-       title area is what opens and closes the written steps. */
     if (state === 'prompt') return 'Install';
     if (stepsOpen()) return 'Hide steps';
     return state === 'installed' ? 'How to open' : 'Show me how';
@@ -384,7 +375,8 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
         '<li>Leave this browser tab.</li>' +
         '<li>Find the <b>GenyiTrust</b> icon on your home screen or app list.</li>' +
         '<li>Tap it. It opens full screen, with no address bar.</li>' +
-        '</ol><p id="pwaNote">You do not need to install it again.</p>';
+        '</ol><p id="pwaNote">Removed it? You can add it again.</p>' +
+        '<button type="button" id="pwaReinstall">I uninstalled it &mdash; let me reinstall</button>';
     } else if (state === 'prompt') {
       elTitle.textContent = 'Install GenyiTrust';
       elSub.textContent = 'Full screen, one tap from your home screen.';
@@ -406,7 +398,7 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
     }
     elGo.textContent = label();
     elTxt.setAttribute('aria-expanded', stepsOpen() && !mini ? 'true' : 'false');
-    wireCopy();
+    wireExtras();
   }
 
   function openSteps(on) {
@@ -418,23 +410,28 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
     if (on) { try { elSteps.scrollTop = 0; } catch (e) {} }
   }
 
-  function wireCopy() {
-    var b = document.getElementById('pwaCopy');
-    if (!b) return;
-    b.onclick = function () {
-      var self = this;
-      var link = location.href;
+  function wireExtras() {
+    var c = document.getElementById('pwaCopy');
+    if (c) c.onclick = function () {
+      var self = this, link = location.href;
       try {
         navigator.clipboard.writeText(link).then(function () { self.textContent = 'Link copied'; },
           function () { self.textContent = 'Long-press the address bar to copy'; });
       } catch (e) { self.textContent = 'Long-press the address bar to copy'; }
     };
+    var r = document.getElementById('pwaReinstall');
+    if (r) r.onclick = function () {
+      del(K_INSTALLED);
+      state = deferred ? 'prompt' : isSafari ? 'ios' : (inApp || iosOther) ? 'inapp' : 'manual';
+      mini = false; set(K_MINI, '0');
+      paint(); openSteps(true);
+    };
   }
 
   function decide() {
     if (standalone()) { state = 'standalone'; paint(); return; }
-    if (get(K_INSTALLED) === '1') state = 'installed';
-    else if (deferred) state = 'prompt';
+    if (deferred) state = 'prompt';
+    else if (get(K_INSTALLED) === '1') state = 'installed';
     else if (inApp || iosOther) state = 'inapp';
     else if (isSafari) state = 'ios';
     else state = 'manual';
@@ -443,16 +440,13 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
 
   elGo.addEventListener('click', function () {
     if (state === 'prompt' && deferred) {
-      var b = this;
-      b.disabled = true;
+      var b = this; b.disabled = true;
       try {
         deferred.prompt();
         deferred.userChoice.then(function (c) {
-          b.disabled = false;
-          deferred = null;
+          b.disabled = false; deferred = null;
           if (c && c.outcome === 'accepted') { set(K_INSTALLED, '1'); state = 'installed'; }
-          openSteps(false);
-          decide();
+          openSteps(false); decide();
         }, function () { b.disabled = false; deferred = null; decide(); });
       } catch (e) { b.disabled = false; deferred = null; decide(); }
       return;
@@ -460,21 +454,14 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
     openSteps(!stepsOpen() || mini);
   }, false);
 
-  elTxt.addEventListener('click', function (e) {
-    e.stopPropagation();
-    openSteps(!stepsOpen() || mini);
-  }, false);
+  elTxt.addEventListener('click', function (e) { e.stopPropagation(); openSteps(!stepsOpen() || mini); }, false);
   elTxt.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
-    e.preventDefault();
-    openSteps(!stepsOpen() || mini);
+    e.preventDefault(); openSteps(!stepsOpen() || mini);
   }, false);
 
   elX.addEventListener('click', function () {
-    mini = true;
-    set(K_MINI, '1');
-    elSteps.classList.remove('on');
-    paint();
+    mini = true; set(K_MINI, '1'); elSteps.classList.remove('on'); paint();
   }, false);
 
   row.addEventListener('click', function (e) {
@@ -484,37 +471,32 @@ border-radius:9px;padding:8px 13px;min-height:38px;font:700 12px inherit;font-fa
     mini = false; set(K_MINI, '0'); paint();
   }, false);
 
+  /* Chrome fires this only when the app is installable - i.e. NOT installed,
+     including after an uninstall. So it always clears the stale flag. */
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferred = e;
-    if (get(K_INSTALLED) !== '1') { state = 'prompt'; paint(); }
-  }, false);
-
-  window.addEventListener('appinstalled', function () {
-    deferred = null;
-    set(K_INSTALLED, '1');
-    state = 'installed';
-    mini = false; set(K_MINI, '0');
-    openSteps(false);
+    del(K_INSTALLED);
+    state = 'prompt';
     paint();
   }, false);
 
-  /* Chrome can report the installed PWA directly where supported. */
+  window.addEventListener('appinstalled', function () {
+    deferred = null; set(K_INSTALLED, '1'); state = 'installed';
+    mini = false; set(K_MINI, '0'); openSteps(false); paint();
+  }, false);
+
   try {
     if (navigator.getInstalledRelatedApps) {
       navigator.getInstalledRelatedApps().then(function (apps) {
-        if (apps && apps.length) { set(K_INSTALLED, '1'); if (!standalone()) { state = 'installed'; paint(); } }
+        if (apps && apps.length) { set(K_INSTALLED, '1'); if (!standalone() && !deferred) { state = 'installed'; paint(); } }
       }).catch(function () {});
     }
   } catch (e) {}
 
   mini = get(K_MINI) === '1';
   decide();
-  /* Instructions open by default the first time on a platform that has
-     no one-tap install, so nobody is left guessing. */
-  if (!mini && !standalone() && state !== 'prompt' && state !== 'installed' && get(K_OPENED) !== '1') {
-    openSteps(true);
-  }
+  if (!mini && !standalone() && state !== 'prompt' && state !== 'installed' && get(K_OPENED) !== '1') openSteps(true);
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', function () {
