@@ -5,7 +5,7 @@ Cross-origin traffic (script.google.com, *.googleusercontent.com) is
 NEVER intercepted, never cached - member and officer data is always live.
 Bump VERSION whenever the shell changes.
 ===================================================================== */
-var VERSION = 'genyitrust-shell-v6';
+var VERSION = 'genyitrust-shell-v7';
 var SHELL = [
   './',
   './index.html',
@@ -87,5 +87,12 @@ self.addEventListener('fetch', function (event) {
 });
 
 self.addEventListener('message', function (event) {
-  if (event.data && event.data.cmd === 'skipWaiting') self.skipWaiting();
+  var d = event.data || {};
+  if (d.cmd === 'skipWaiting') { self.skipWaiting(); return; }
+  if (d.cmd === 'getVersion') {
+    try {
+      if (event.ports && event.ports[0]) event.ports[0].postMessage({ version: VERSION });
+      else if (event.source) event.source.postMessage({ sfmisSwVersion: VERSION });
+    } catch (e) {}
+  }
 });
