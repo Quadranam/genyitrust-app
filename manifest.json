@@ -8,6 +8,7 @@
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
   "orientation": "any",
   "background_color": "#F4F3EE",
   "theme_color": "#0B3B36",
