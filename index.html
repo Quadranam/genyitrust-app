@@ -17,14 +17,12 @@
 <meta name="apple-mobile-web-app-title" content="GenyiTrust">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
 <meta name="msapplication-TileColor" content="#0B3B36">
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
 html,body{height:100%;overflow:hidden;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
 background:#F4F3EE;color:#0B1F1C;-webkit-text-size-adjust:100%}
 #wrap{position:fixed;inset:0;display:flex;flex-direction:column}
-/* ONE scroll wrapper. Default: iframe fills it and scrolls internally.
-   On pre-login pages the portal reports its content height and the iframe
-   grows to it, so THIS div scrolls - the arrangement iOS touch honours. */
 #frameWrap{flex:1 1 auto;min-height:0;position:relative;overflow:auto;
 -webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #frame{border:0;width:100%;height:100%;min-height:100%;display:block}
@@ -67,7 +65,6 @@ html,body,#boot{background:#0F172A;color:#F1F5F9}
 #failCopy{border-color:#334155;color:#94A3B8}
 #offline{background:#2A2416;color:#FCD34D}
 }
-/* ---- install bar ---- */
 #pwaBar{flex:0 0 auto;position:relative;z-index:20;display:none;background:#0B3B36;color:#F4F3EE;
 padding-top:env(safe-area-inset-top,0px);box-shadow:0 4px 18px rgba(6,35,31,.28)}
 #pwaBar.on{display:block}
@@ -103,10 +100,10 @@ border:1px solid rgba(244,243,238,.16)}
 #pwaSteps .sh{display:inline-flex;align-items:center;justify-content:center;width:19px;height:19px;
 border-radius:5px;background:rgba(244,243,238,.18);font-size:12px;vertical-align:-4px;margin:0 2px}
 #pwaNote{font-size:11.4px;line-height:1.6;color:rgba(244,243,238,.66);margin-top:9px;padding:0 2px}
-#pwaCopy,#pwaReinstall,#pwaCheck{margin-top:9px;margin-right:8px;border:1px solid rgba(244,243,238,.28);
+#pwaCopy,#pwaReinstall,#pwaCheck,#pwaPush{margin-top:9px;margin-right:8px;border:1px solid rgba(244,243,238,.28);
 background:transparent;color:#F4F3EE;border-radius:9px;padding:8px 13px;min-height:38px;
 font:700 12px inherit;font-family:inherit;cursor:pointer}
-#pwaCopy:hover,#pwaReinstall:hover,#pwaCheck:hover{background:rgba(244,243,238,.10)}
+#pwaCopy:hover,#pwaReinstall:hover,#pwaCheck:hover,#pwaPush:hover{background:rgba(244,243,238,.10)}
 #pwaBuild{display:block;font-size:10.8px;color:rgba(244,243,238,.5);margin-top:9px;
 font-family:ui-monospace,Menlo,Consolas,monospace}
 #pwaBar.mini #pwaRow{padding:7px 12px}
@@ -118,7 +115,6 @@ font-family:ui-monospace,Menlo,Consolas,monospace}
 #pwaGo{padding:9px 12px;font-size:11.8px}}
 @media (max-height:560px){#pwaSteps{max-height:30vh}}
 @media (prefers-color-scheme:dark){#pwaBar{border-bottom:1px solid #334155}}
-/* ---- update strip: one tap, never an unannounced reload ---- */
 #updBar{flex:0 0 auto;display:none;align-items:center;gap:10px;padding:9px 12px;
 background:linear-gradient(120deg,#F5A623,#E0921C);color:#2A1704;z-index:19;
 box-shadow:0 3px 12px rgba(180,83,9,.24)}
@@ -152,7 +148,8 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
 <button type="button" id="updGo">Reload</button>
 <button type="button" id="updLater" aria-label="Later">&times;</button>
 </div>
-<div id="frameWrap"><iframe id="frame" title="GenyiTrust member and officer portal" allow="clipboard-read; clipboard-write"></iframe></div>
+<div id="frameWrap"><iframe id="frame" title="GenyiTrust member and officer portal"
+allow="clipboard-read; clipboard-write; camera; microphone; geolocation; publickey-credentials-get; publickey-credentials-create"></iframe></div>
 <div id="boot">
 <div id="mark"><i></i><i></i><i></i><i></i></div>
 <p id="bootName">GenyiTrust</p>
@@ -171,13 +168,10 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
 </div>
 <noscript><p>JavaScript is disabled. Enable it to open the GenyiTrust portal.</p></noscript>
 <script>
-/* GenyiTrust | GitHub Pages wrapper.
-   BASE must equal the deployment you publish New versions to, shown in
-   GenyiTrust Tools > Governance & Roles > Build & deployment info.
-   Edit that ONE deployment in place; never create a second. */
+/* GenyiTrust | GitHub Pages wrapper. */
 (function () {
   'use strict';
-  var BASE = 'https://script.google.com/macros/s/AKfycbyDHyHuNROrOMVjK6EkL1Y5_ulNwRnujFcUTxyP4UE-nxUXqa6oF9tADBDielensXPiiw/exec';
+  var BASE = 'https://script.google.com/macros/s/AKfycbwxjGTLrfKqy_nBHWgAV7UlqgsSvEsImHou4kdq9ol_UD7Z8dvKVDpk3nfpU6o8GM2ANw/exec';
   var TIMEOUT_MS = 25000;
   var frame = document.getElementById('frame');
   var frameWrap = document.getElementById('frameWrap');
@@ -186,8 +180,6 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
 
   function full() { return BASE + (window.location.search || '') + (window.location.hash || ''); }
 
-  /* Height relay: >0 grows the iframe so THIS wrapper scrolls (iOS-safe).
-     0 restores viewport height so the signed-in app scrolls internally. */
   function applyHeight(h) {
     lastH = h;
     if (h > 0) frame.style.height = Math.max(h, frameWrap.clientHeight) + 'px';
@@ -235,6 +227,8 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
     var h = o.substring(8).split('/')[0];
     return h === 'script.google.com' || h.slice(-21) === '.googleusercontent.com';
   }
+  window.GT_msgOk = msgOk;
+  window.GT_innerOrigin = function () { return innerOrigin; };
 
   window.addEventListener('message', function (e) {
     if (!msgOk(e)) return;
@@ -327,6 +321,7 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
         if (window.matchMedia('(display-mode: standalone)').matches) return true;
         if (window.matchMedia('(display-mode: fullscreen)').matches) return true;
         if (window.matchMedia('(display-mode: minimal-ui)').matches) return true;
+        if (window.matchMedia('(display-mode: window-controls-overlay)').matches) return true;
       }
     } catch (e) {}
     return navigator.standalone === true;
@@ -339,6 +334,7 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
   var inApp = /FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|MicroMessenger|Twitter|LinkedInApp|Snapchat/i.test(ua);
   var iosOther = /CriOS|FxiOS|EdgiOS|OPiOS|DuckDuckGo/i.test(ua);
   var isSafari = isIOS && !inApp && !iosOther;
+  var isMacSafari = /Macintosh/.test(ua) && /Safari/.test(ua) && !/Chrome|Chromium|Edg/.test(ua);
 
   var SHARE = '<span class="sh">&#8593;</span>';
   var MENU = '<span class="sh">&#8942;</span>';
@@ -350,7 +346,14 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
         '<li>Scroll down the list and tap <b>Add to Home Screen</b>.</li>' +
         '<li>Tap <b>Add</b> at the top right.</li>' +
         '<li>Close Safari and open <b>GenyiTrust</b> from your home screen.</li>' +
-        '</ol><p id="pwaNote">It opens full screen with no address bar, and keeps you signed in.</p>';
+        '</ol><p id="pwaNote">It opens full screen with no address bar. Notifications become available once you open it this way.</p>';
+    }
+    if (s === 'macsafari') {
+      return '<ol>' +
+        '<li>In Safari, open the <b>File</b> menu.</li>' +
+        '<li>Choose <b>Add to Dock</b>.</li>' +
+        '<li>Confirm. GenyiTrust opens from your Dock as its own window.</li>' +
+        '</ol><p id="pwaNote">Requires macOS Sonoma and Safari 17 or later.</p>';
     }
     if (s === 'inapp') {
       return '<ol>' +
@@ -362,7 +365,7 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
     }
     if (s === 'android') {
       return '<ol>' +
-        '<li>Tap the browser menu ' + MENU + ' at the top right of Chrome.</li>' +
+        '<li>Tap the browser menu ' + MENU + ' at the top right.</li>' +
         '<li>Tap <b>Install app</b> &mdash; on some versions it reads <b>Add to Home screen</b>.</li>' +
         '<li>Confirm by tapping <b>Install</b>.</li>' +
         '<li>Open <b>GenyiTrust</b> from your home screen.</li>' +
@@ -409,6 +412,10 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
       elTitle.textContent = 'Add GenyiTrust to your Home Screen';
       elSub.textContent = 'Two taps in Safari. No app store, no download.';
       elSteps.innerHTML = stepsFor('ios');
+    } else if (state === 'macsafari') {
+      elTitle.textContent = 'Add GenyiTrust to your Dock';
+      elSub.textContent = 'Safari can install it as a Mac app.';
+      elSteps.innerHTML = stepsFor('macsafari');
     } else if (state === 'inapp') {
       elTitle.textContent = 'Open in ' + (isIOS ? 'Safari' : 'Chrome') + ' to install';
       elSub.textContent = 'This browser cannot install apps.';
@@ -419,8 +426,8 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
         : 'Full screen, one tap from your home screen.';
       elSteps.innerHTML = stepsFor(isAndroid ? 'android' : 'desktop');
     }
-    /* Always available: manual update check and a build readout for support. */
     elSteps.insertAdjacentHTML('beforeend',
+      '<button type="button" id="pwaPush">Enable notifications</button>' +
       '<button type="button" id="pwaCheck">Check for app updates</button>' +
       '<span id="pwaBuild">shell ' + (window.GT_SHELL_VERSION || 'checking…') + '</span>');
     elGo.textContent = label();
@@ -449,7 +456,7 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
     var r = document.getElementById('pwaReinstall');
     if (r) r.onclick = function () {
       del(K_INSTALLED);
-      state = deferred ? 'prompt' : isSafari ? 'ios' : (inApp || iosOther) ? 'inapp' : 'manual';
+      state = deferred ? 'prompt' : isSafari ? 'ios' : isMacSafari ? 'macsafari' : (inApp || iosOther) ? 'inapp' : 'manual';
       mini = false; set(K_MINI, '0');
       paint(); openSteps(true);
     };
@@ -460,6 +467,18 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
       if (typeof window.GT_CHECK_UPDATE === 'function') window.GT_CHECK_UPDATE(self);
       else { self.disabled = false; self.textContent = 'Check for app updates'; }
     };
+    var p = document.getElementById('pwaPush');
+    if (p) p.onclick = function () {
+      var self = this;
+      self.disabled = true; self.textContent = 'Requesting…';
+      window.GT_requestPush().then(function (res) {
+        self.disabled = false;
+        self.textContent = res.permission === 'granted' ? 'Notifications on' : 'Enable notifications';
+        if (res.permission !== 'granted') {
+          try { alert('Notifications were not enabled. ' + (res.reason || 'You can allow them in your browser settings.')); } catch (e) {}
+        }
+      });
+    };
   }
 
   function decide() {
@@ -468,6 +487,7 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
     else if (get(K_INSTALLED) === '1') state = 'installed';
     else if (inApp || iosOther) state = 'inapp';
     else if (isSafari) state = 'ios';
+    else if (isMacSafari) state = 'macsafari';
     else state = 'manual';
     paint();
   }
@@ -505,8 +525,6 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
     mini = false; set(K_MINI, '0'); paint();
   }, false);
 
-  /* Chrome fires this only when the app is installable - i.e. NOT installed,
-     including after an uninstall. So it always clears the stale flag. */
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault();
     deferred = e;
@@ -535,15 +553,11 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
 })();
 </script>
 <script>
-/* GenyiTrust | Update layer.
-   The iframe is never cached, so Apps Script code changes arrive on the
-   next launch automatically. This layer only handles the running instance:
-   a new shell, or a return from long background. It NEVER reloads without
-   the member pressing Reload - a teller mid-posting must not lose work. */
+/* GenyiTrust | Update layer. Never reloads without the member pressing Reload. */
 (function () {
   'use strict';
-  var STALE_MS = 30 * 60 * 1000;   /* backgrounded this long -> offer refresh */
-  var POLL_MS = 30 * 60 * 1000;    /* re-check the worker while visible */
+  var STALE_MS = 30 * 60 * 1000;
+  var POLL_MS = 30 * 60 * 1000;
   var strip = document.getElementById('updBar');
   var txt = document.getElementById('updTxt');
   var go = document.getElementById('updGo');
@@ -589,8 +603,6 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
   function watch(worker) {
     if (!worker) return;
     worker.addEventListener('statechange', function () {
-      /* installed + an existing controller means this is an UPDATE, not
-         a first install. Offer it; do not force it. */
       if (worker.state === 'installed' && navigator.serviceWorker.controller) {
         waiting = worker;
         show('update');
@@ -631,18 +643,16 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
 
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', function () {
-      /* updateViaCache:'none' - never let the HTTP cache hide a new worker. */
       navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
         .then(function (r) {
           reg = r;
+          window.GT_SW_REG = r;
           readVersion();
           if (r.waiting && navigator.serviceWorker.controller) { waiting = r.waiting; show('update'); }
           watch(r.installing);
           r.addEventListener('updatefound', function () { watch(r.installing); });
         })
         .catch(function () {});
-      /* A new worker took control. Assets are already fresh; the in-memory
-         page is not. Offer a reload rather than performing one. */
       var reloaded = false;
       navigator.serviceWorker.addEventListener('controllerchange', function () {
         if (reloaded) return;
@@ -659,6 +669,141 @@ line-height:1;padding:6px;min-width:32px;min-height:32px;border-radius:8px}
       });
     }, false);
   }
+})();
+</script>
+<script>
+/* GenyiTrust | OneSignal push + top-level permission & hardware bridge.
+   All prompts run HERE (top level), never inside the cross-origin iframe.
+   Replies are posted to the exact requesting source and origin. */
+(function () {
+  'use strict';
+  var ONESIGNAL_APP_ID = 'PASTE-YOUR-ONESIGNAL-APP-ID';
+  var osReady = null, lastSubId = '', lastPermission = 'default';
+
+  function inner() { return document.getElementById('frame'); }
+  function toInner(payload) {
+    var f = inner();
+    if (!f || !f.contentWindow) return;
+    var o = (window.GT_innerOrigin && window.GT_innerOrigin()) || '*';
+    try { f.contentWindow.postMessage(payload, o); } catch (e) {}
+  }
+  function reply(e, payload) {
+    try { e.source.postMessage(payload, e.origin); } catch (err) {}
+  }
+
+  function initOneSignal() {
+    if (osReady) return osReady;
+    osReady = new Promise(function (resolve) {
+      window.OneSignalDeferred = window.OneSignalDeferred || [];
+      window.OneSignalDeferred.push(function (OneSignal) {
+        OneSignal.init({
+          appId: ONESIGNAL_APP_ID,
+          serviceWorkerPath: 'sw.js',
+          serviceWorkerParam: { scope: './' },
+          allowLocalhostAsSecureOrigin: false
+        }).then(function () {
+          try {
+            lastPermission = OneSignal.Notifications.permission ? 'granted' : 'default';
+            var sub = OneSignal.User.PushSubscription;
+            lastSubId = sub.id || '';
+            sub.addEventListener('change', function (ev) {
+              var cur = ev && ev.current ? ev.current : sub;
+              lastSubId = cur.id || '';
+              toInner({ sfmisCmd: 'pushId', subscriptionId: lastSubId, optedIn: !!cur.optedIn });
+            });
+            toInner({ sfmisCmd: 'pushId', subscriptionId: lastSubId, optedIn: !!sub.optedIn });
+          } catch (e) {}
+          resolve(OneSignal);
+        }).catch(function () { resolve(null); });
+      });
+    });
+    return osReady;
+  }
+
+  window.GT_requestPush = function () {
+    return initOneSignal().then(function (OneSignal) {
+      if (!OneSignal) return { permission: 'unsupported', subscriptionId: '', reason: 'Push SDK did not load.' };
+      return OneSignal.Notifications.requestPermission().then(function (granted) {
+        lastPermission = granted ? 'granted' : 'denied';
+        var sub = OneSignal.User.PushSubscription;
+        if (granted && !sub.optedIn) { try { return sub.optIn().then(function () { return sub; }); } catch (e) {} }
+        return sub;
+      }).then(function (sub) {
+        lastSubId = (sub && sub.id) || lastSubId;
+        toInner({ sfmisCmd: 'pushId', subscriptionId: lastSubId, optedIn: !!(sub && sub.optedIn) });
+        return { permission: lastPermission, subscriptionId: lastSubId };
+      }).catch(function (err) {
+        return { permission: 'error', subscriptionId: lastSubId, reason: String(err && err.message ? err.message : err) };
+      });
+    });
+  };
+
+  function queryPerm(name) {
+    if (!navigator.permissions || !navigator.permissions.query) return Promise.resolve('unknown');
+    return navigator.permissions.query({ name: name }).then(function (s) { return s.state; })
+      .catch(function () { return 'unknown'; });
+  }
+
+  window.addEventListener('message', function (e) {
+    if (!window.GT_msgOk || !window.GT_msgOk(e)) return;
+    var d = e.data;
+    if (!d || typeof d !== 'object' || !d.sfmisCmd) return;
+    var reqId = d.reqId || '';
+
+    if (d.sfmisCmd === 'requestPush') {
+      window.GT_requestPush().then(function (res) {
+        reply(e, { sfmisCmd: 'pushResult', reqId: reqId, permission: res.permission,
+          subscriptionId: res.subscriptionId, reason: res.reason || '' });
+      });
+      return;
+    }
+
+    if (d.sfmisCmd === 'requestGeo') {
+      if (!navigator.geolocation) {
+        reply(e, { sfmisCmd: 'geoResult', reqId: reqId, ok: false, error: 'Geolocation is not available on this device.' });
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        reply(e, { sfmisCmd: 'geoResult', reqId: reqId, ok: true,
+          lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy });
+      }, function (err) {
+        reply(e, { sfmisCmd: 'geoResult', reqId: reqId, ok: false,
+          error: (err && err.message) ? err.message : 'Location was refused or timed out.' });
+      }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
+      return;
+    }
+
+    if (d.sfmisCmd === 'checkPermissions') {
+      Promise.all([queryPerm('notifications'), queryPerm('camera'), queryPerm('geolocation'), queryPerm('microphone')])
+        .then(function (r) {
+          reply(e, { sfmisCmd: 'permissions', reqId: reqId,
+            notifications: r[0], camera: r[1], geolocation: r[2], microphone: r[3],
+            standalone: !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true,
+            pushSupported: 'serviceWorker' in navigator && 'PushManager' in window });
+        });
+      return;
+    }
+
+    if (d.sfmisCmd === 'pushLogin') {
+      initOneSignal().then(function (OneSignal) {
+        if (!OneSignal || !d.memberId) return;
+        try { OneSignal.login(String(d.memberId)); } catch (e) {}
+        var sub = OneSignal.User.PushSubscription;
+        toInner({ sfmisCmd: 'pushId', subscriptionId: sub.id || '', optedIn: !!sub.optedIn });
+      });
+      return;
+    }
+
+    if (d.sfmisCmd === 'pushLogout') {
+      initOneSignal().then(function (OneSignal) {
+        if (!OneSignal) return;
+        try { OneSignal.logout(); } catch (e) {}
+      });
+      return;
+    }
+  }, false);
+
+  if (ONESIGNAL_APP_ID.indexOf('PASTE') !== 0) initOneSignal();
 })();
 </script>
 </body>
