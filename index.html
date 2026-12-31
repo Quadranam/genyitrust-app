@@ -802,5 +802,86 @@ allow="clipboard-read; clipboard-write; camera; microphone; geolocation; publick
   if (ONESIGNAL_APP_ID.indexOf('PASTE') !== 0) initOneSignal();
 })();
 </script>
+<script>
+/* GenyiTrust | WebAuthn biometric bridge. Runs ONLY at top level.
+   rpId is the wrapper hostname; the iframe never calls navigator.credentials. */
+(function () {
+  'use strict';
+  function b64u(buf) {
+    var b = new Uint8Array(buf), s = '';
+    for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+    return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function ub64u(t) {
+    var b = String(t).replace(/-/g, '+').replace(/_/g, '/');
+    while (b.length % 4) b += '=';
+    var bin = atob(b), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out.buffer;
+  }
+  function platformLabel() {
+    var ua = navigator.userAgent || '';
+    if (/android/i.test(ua)) return 'Android device';
+    if (/iphone|ipad|ipod/i.test(ua)) return 'iPhone / iPad';
+    if (/Windows/i.test(ua)) return 'Windows PC';
+    if (/Macintosh/i.test(ua)) return 'Mac';
+    return 'This device';
+  }
+  function reply(e, cmd, payload) {
+    var p = { sfmisCmd: cmd };
+    Object.keys(payload || {}).forEach(function (k) { p[k] = payload[k]; });
+    try { e.source.postMessage(p, e.origin); } catch (err) {}
+  }
+  window.addEventListener('message', function (e) {
+    if (!window.GT_msgOk || !window.GT_msgOk(e)) return;
+    var d = e.data;
+    if (!d || typeof d !== 'object') return;
+
+    if (d.sfmisCmd === 'bioCheck') {
+      var ok = false;
+      var done = function (v) { reply(e, 'bioSupport', { supported: !!v, label: platformLabel() }); };
+      try {
+        if (window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)
+          PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(done, function () { done(false); });
+        else done(false);
+      } catch (err) { done(false); }
+      return;
+    }
+
+    if (d.sfmisCmd === 'bioRegister') {
+      try {
+        navigator.credentials.create({ publicKey: {
+          challenge: ub64u(d.challenge),
+          rp: { name: 'GenyiTrust Portal', id: location.hostname },
+          user: { id: new TextEncoder().encode(String(d.userId)), name: String(d.userLabel || d.userId), displayName: String(d.displayName || d.userId) },
+          pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
+          authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'preferred' },
+          timeout: 60000, attestation: 'none'
+        } }).then(function (cred) {
+          reply(e, 'bioRegistered', { ok: true, credentialId: b64u(cred.rawId),
+            clientDataJSON: b64u(cred.response.clientDataJSON), attestationObject: b64u(cred.response.attestationObject) });
+        }, function (err) { reply(e, 'bioRegistered', { ok: false, error: err.message || 'Biometric setup cancelled.' }); });
+      } catch (err) { reply(e, 'bioRegistered', { ok: false, error: err.message || 'Biometric setup failed.' }); }
+      return;
+    }
+
+    if (d.sfmisCmd === 'bioVerify') {
+      try {
+        navigator.credentials.get({ publicKey: {
+          challenge: ub64u(d.challenge),
+          rpId: location.hostname,
+          allowCredentials: (d.credentialIds || []).map(function (id) { return { type: 'public-key', id: ub64u(id), transports: ['internal'] }; }),
+          userVerification: 'required', timeout: 60000
+        } }).then(function (a) {
+          reply(e, 'bioVerified', { ok: true, credentialId: b64u(a.rawId),
+            clientDataJSON: b64u(a.response.clientDataJSON), authenticatorData: b64u(a.response.authenticatorData),
+            signature: b64u(a.response.signature) });
+        }, function (err) { reply(e, 'bioVerified', { ok: false, error: err.message || 'Biometric verification failed.' }); });
+      } catch (err) { reply(e, 'bioVerified', { ok: false, error: err.message || 'Biometric verification failed.' }); }
+      return;
+    }
+  }, false);
+})();
+</script>
 </body>
 </html>
