@@ -673,27 +673,35 @@ allow="clipboard-read; clipboard-write; camera; microphone; geolocation; publick
 </script>
 <script>
 /* GenyiTrust | OneSignal push + top-level permission & hardware bridge.
-   All prompts run HERE (top level), never inside the cross-origin iframe.
-   Replies are posted to the exact requesting source and origin. */
+   Reports the REAL reason when push cannot start, instead of a generic one. */
 (function () {
   'use strict';
-  var ONESIGNAL_APP_ID = 'e4fd8904-63c0-4627-bcc2-8707c9d8f9b3';
-  var osReady = null, lastSubId = '', lastPermission = 'default';
+  var ONESIGNAL_APP_ID = 'PASTE-YOUR-ONESIGNAL-APP-ID';
+  var osReady = null, lastSubId = '';
 
-  function inner() { return document.getElementById('frame'); }
   function toInner(payload) {
-    var f = inner();
+    var f = document.getElementById('frame');
     if (!f || !f.contentWindow) return;
     var o = (window.GT_innerOrigin && window.GT_innerOrigin()) || '*';
     try { f.contentWindow.postMessage(payload, o); } catch (e) {}
   }
-  function reply(e, payload) {
-    try { e.source.postMessage(payload, e.origin); } catch (err) {}
-  }
+  function reply(e, payload) { try { e.source.postMessage(payload, e.origin); } catch (err) {} }
+
+  function sdkPresent() { return !!(window.OneSignalDeferred && window.OneSignal); }
 
   function initOneSignal() {
     if (osReady) return osReady;
     osReady = new Promise(function (resolve) {
+      if (ONESIGNAL_APP_ID.indexOf('PASTE') === 0) {
+        resolve({ error: 'OneSignal App ID is not configured in index.html.' }); return;
+      }
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        resolve({ error: 'This browser cannot receive web push.' }); return;
+      }
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (!settled) { settled = true; resolve({ error: 'OneSignal SDK did not load (blocked, offline, or wrong site URL in the OneSignal dashboard).' }); }
+      }, 12000);
       window.OneSignalDeferred = window.OneSignalDeferred || [];
       window.OneSignalDeferred.push(function (OneSignal) {
         OneSignal.init({
@@ -702,8 +710,8 @@ allow="clipboard-read; clipboard-write; camera; microphone; geolocation; publick
           serviceWorkerParam: { scope: './' },
           allowLocalhostAsSecureOrigin: false
         }).then(function () {
+          if (settled) return; settled = true; clearTimeout(timer);
           try {
-            lastPermission = OneSignal.Notifications.permission ? 'granted' : 'default';
             var sub = OneSignal.User.PushSubscription;
             lastSubId = sub.id || '';
             sub.addEventListener('change', function (ev) {
@@ -713,25 +721,29 @@ allow="clipboard-read; clipboard-write; camera; microphone; geolocation; publick
             });
             toInner({ sfmisCmd: 'pushId', subscriptionId: lastSubId, optedIn: !!sub.optedIn });
           } catch (e) {}
-          resolve(OneSignal);
-        }).catch(function () { resolve(null); });
+          resolve({ os: OneSignal });
+        }).catch(function (err) {
+          if (settled) return; settled = true; clearTimeout(timer);
+          resolve({ error: 'OneSignal init failed: ' + String(err && err.message ? err.message : err) });
+        });
       });
     });
     return osReady;
   }
 
   window.GT_requestPush = function () {
-    return initOneSignal().then(function (OneSignal) {
-      if (!OneSignal) return { permission: 'unsupported', subscriptionId: '', reason: 'Push SDK did not load.' };
+    return initOneSignal().then(function (r) {
+      if (r.error) return { permission: 'unsupported', subscriptionId: '', reason: r.error };
+      var OneSignal = r.os;
       return OneSignal.Notifications.requestPermission().then(function (granted) {
-        lastPermission = granted ? 'granted' : 'denied';
         var sub = OneSignal.User.PushSubscription;
-        if (granted && !sub.optedIn) { try { return sub.optIn().then(function () { return sub; }); } catch (e) {} }
-        return sub;
-      }).then(function (sub) {
-        lastSubId = (sub && sub.id) || lastSubId;
-        toInner({ sfmisCmd: 'pushId', subscriptionId: lastSubId, optedIn: !!(sub && sub.optedIn) });
-        return { permission: lastPermission, subscriptionId: lastSubId };
+        var p = (granted && !sub.optedIn) ? sub.optIn().catch(function () {}) : Promise.resolve();
+        return p.then(function () {
+          lastSubId = sub.id || lastSubId;
+          toInner({ sfmisCmd: 'pushId', subscriptionId: lastSubId, optedIn: !!sub.optedIn });
+          return { permission: granted ? 'granted' : 'denied', subscriptionId: lastSubId,
+            reason: granted ? '' : 'You declined the notification prompt. Allow it in browser settings.' };
+        });
       }).catch(function (err) {
         return { permission: 'error', subscriptionId: lastSubId, reason: String(err && err.message ? err.message : err) };
       });
@@ -740,8 +752,7 @@ allow="clipboard-read; clipboard-write; camera; microphone; geolocation; publick
 
   function queryPerm(name) {
     if (!navigator.permissions || !navigator.permissions.query) return Promise.resolve('unknown');
-    return navigator.permissions.query({ name: name }).then(function (s) { return s.state; })
-      .catch(function () { return 'unknown'; });
+    return navigator.permissions.query({ name: name }).then(function (s) { return s.state; }).catch(function () { return 'unknown'; });
   }
 
   window.addEventListener('message', function (e) {
@@ -749,7 +760,6 @@ allow="clipboard-read; clipboard-write; camera; microphone; geolocation; publick
     var d = e.data;
     if (!d || typeof d !== 'object' || !d.sfmisCmd) return;
     var reqId = d.reqId || '';
-
     if (d.sfmisCmd === 'requestPush') {
       window.GT_requestPush().then(function (res) {
         reply(e, { sfmisCmd: 'pushResult', reqId: reqId, permission: res.permission,
@@ -757,48 +767,34 @@ allow="clipboard-read; clipboard-write; camera; microphone; geolocation; publick
       });
       return;
     }
-
     if (d.sfmisCmd === 'requestGeo') {
-      if (!navigator.geolocation) {
-        reply(e, { sfmisCmd: 'geoResult', reqId: reqId, ok: false, error: 'Geolocation is not available on this device.' });
-        return;
-      }
+      if (!navigator.geolocation) { reply(e, { sfmisCmd: 'geoResult', reqId: reqId, ok: false, error: 'Geolocation unavailable.' }); return; }
       navigator.geolocation.getCurrentPosition(function (pos) {
-        reply(e, { sfmisCmd: 'geoResult', reqId: reqId, ok: true,
-          lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy });
+        reply(e, { sfmisCmd: 'geoResult', reqId: reqId, ok: true, lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy });
       }, function (err) {
-        reply(e, { sfmisCmd: 'geoResult', reqId: reqId, ok: false,
-          error: (err && err.message) ? err.message : 'Location was refused or timed out.' });
+        reply(e, { sfmisCmd: 'geoResult', reqId: reqId, ok: false, error: (err && err.message) || 'Location refused or timed out.' });
       }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 });
       return;
     }
-
     if (d.sfmisCmd === 'checkPermissions') {
-      Promise.all([queryPerm('notifications'), queryPerm('camera'), queryPerm('geolocation'), queryPerm('microphone')])
-        .then(function (r) {
-          reply(e, { sfmisCmd: 'permissions', reqId: reqId,
-            notifications: r[0], camera: r[1], geolocation: r[2], microphone: r[3],
-            standalone: !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true,
-            pushSupported: 'serviceWorker' in navigator && 'PushManager' in window });
-        });
+      Promise.all([queryPerm('notifications'), queryPerm('camera'), queryPerm('geolocation'), queryPerm('microphone')]).then(function (r) {
+        reply(e, { sfmisCmd: 'permissions', reqId: reqId, notifications: r[0], camera: r[1], geolocation: r[2], microphone: r[3],
+          standalone: !!(window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true,
+          pushSupported: 'serviceWorker' in navigator && 'PushManager' in window });
+      });
       return;
     }
-
     if (d.sfmisCmd === 'pushLogin') {
-      initOneSignal().then(function (OneSignal) {
-        if (!OneSignal || !d.memberId) return;
-        try { OneSignal.login(String(d.memberId)); } catch (e) {}
-        var sub = OneSignal.User.PushSubscription;
+      initOneSignal().then(function (r) {
+        if (!r.os || !d.memberId) return;
+        try { r.os.login(String(d.memberId)); } catch (e) {}
+        var sub = r.os.User.PushSubscription;
         toInner({ sfmisCmd: 'pushId', subscriptionId: sub.id || '', optedIn: !!sub.optedIn });
       });
       return;
     }
-
     if (d.sfmisCmd === 'pushLogout') {
-      initOneSignal().then(function (OneSignal) {
-        if (!OneSignal) return;
-        try { OneSignal.logout(); } catch (e) {}
-      });
+      initOneSignal().then(function (r) { if (r.os) { try { r.os.logout(); } catch (e) {} } });
       return;
     }
   }, false);
