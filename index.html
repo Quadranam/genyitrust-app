@@ -359,7 +359,7 @@ allow="clipboard-read; clipboard-write; camera; microphone; geolocation; publick
       return '<ol>' +
         '<li>This page is open inside another app&rsquo;s browser, which cannot install apps.</li>' +
         '<li>Tap the menu in the corner and choose <b>Open in ' + (isIOS ? 'Safari' : 'Chrome') + '</b>.</li>' +
-        '<li>Or copy the link below and paste it into ' + (isIOS ? 'Safari' : 'Chrome') + ' yourself.</li>' +
+        '<li>Or copy the link below and  it into ' + (isIOS ? 'Safari' : 'Chrome') + ' yourself.</li>' +
         '<li>Then follow the install steps shown there.</li>' +
         '</ol><button type="button" id="pwaCopy">Copy this page&rsquo;s link</button>';
     }
@@ -676,7 +676,7 @@ allow="clipboard-read; clipboard-write; camera; microphone; geolocation; publick
    Reports the REAL reason when push cannot start, instead of a generic one. */
 (function () {
   'use strict';
-  var ONESIGNAL_APP_ID = 'PASTE-YOUR-ONESIGNAL-APP-ID';
+  var ONESIGNAL_APP_ID = 'e4fd8904-63c0-4627-bcc2-8707c9d8f9b3';
   var osReady = null, lastSubId = '';
 
   function toInner(payload) {
